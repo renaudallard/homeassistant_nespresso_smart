@@ -325,7 +325,9 @@ encrypted.
 ```
 
 If you see it, pair the machine once from a terminal on the Home Assistant
-host:
+host. On Home Assistant OS, add `bluez` to the Terminal & SSH app's Packages
+option first, since the app has no `bluetoothctl` without it. Disable the
+integration's entry while you pair.
 
 ```
 bluetoothctl
