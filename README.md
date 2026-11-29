@@ -590,6 +590,22 @@ bluetoothctl remove <MACHINE_MAC_ADDRESS>
 
 Then restart HA. This is needed after a factory reset of the machine.
 
+### "timed out, so the link is not encrypted" after a successful pairing
+
+A bond can report `Pairing successful` and still not work. Remove it and pair
+again with the steps in
+[Through a local Bluetooth adapter](#through-a-local-bluetooth-adapter),
+including `agent off`:
+
+```bash
+bluetoothctl remove <MACHINE_MAC_ADDRESS>
+```
+
+A working bond onboards the machine on the first poll. `bluetoothctl connect`
+isn't a reliable test of the bond: it can fail with
+`le-connection-abort-by-local` on a bond that works. Check the entry's log
+instead.
+
 ### All entities show "unavailable"
 
 The machine is temporarily unreachable via BLE. Ensure it is powered on, within range, and not connected to the Nespresso app. Entities recover automatically on the next successful poll. A Vertuo Up that has gone to sleep shows `asleep` instead. If the log says `is no longer seen over Bluetooth`, no adapter or proxy has heard the machine advertise for several minutes, so look at its power and at the proxy rather than at the integration.
