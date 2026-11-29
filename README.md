@@ -331,6 +331,7 @@ integration's entry while you pair.
 
 ```
 bluetoothctl
+agent off
 agent NoInputNoOutput
 default-agent
 scan on
@@ -351,6 +352,10 @@ Expected result: `Pairing successful`.
 `KeyboardDisplay`, which requests MITM protection with a passkey. A coffee
 machine has neither a display nor a keypad, so it rejects the pairing with
 `org.bluez.Error.ConnectionAttemptFailed`.
+
+`agent off` comes first because `bluetoothctl` may register its default agent
+on start. If so, `agent NoInputNoOutput` only answers `Agent is already
+registered`.
 
 **The bond is yours to manage.** The integration never removes one, on a local
 adapter or a proxy. A pairing on the host is one you set up by hand and may
