@@ -238,6 +238,41 @@ Offset  Size    Field
 3-18    0-16    data payload
 ```
 
+### Brew Response Codes
+
+Source: `com.nestle.connecteddevices.nespresso.internal.prodigio.CommandResponseBuilder`
+in the Original line app (`com.nespresso.activities`), checked in 3.43.0
+
+Byte 3 of the answer to a brew command is the code, and byte 4 the reason
+when the machine refused:
+
+| Byte 3 | Meaning |
+|--------|---------|
+| 0x20 | ACK |
+| 0x24 | Conditions not fulfilled, reason in byte 4 |
+| 0x36 | Out of range |
+| 0xFF | Invalid |
+
+| Byte 4 | Reason |
+|--------|--------|
+| 1, 2 | Invalid state |
+| 3 | Capsule container full |
+| 4 | Obstacle detected |
+| 5 | Descaling on |
+| 6 | Last action not finished |
+| 7 | Not abortable action |
+| 8 | Slider open |
+| 9 | No programmed brew active |
+| 16 | Pump running |
+| 17 | Motor running |
+| 18 | Slider not opened since the last brew |
+
+`BrewOperations.completeIfValid` fails a brew only on out of range or a named
+reason. Anything else, 0xFF and an unnamed reason included, decodes as
+`UNDEFINED` and counts as success. The app reads the answer into 20 bytes, and
+an Expert that brewed answered with 20, `83 05 01 20` and zeros, the only
+answer seen so far.
+
 ### DataControl Bitfield
 
 ```
