@@ -38,6 +38,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .ble.parsing import parse_command_response
 from .ble.protocol import build_command_frame
 from .const import (
     DOMAIN,
@@ -50,6 +51,23 @@ from .coordinator import NespressoCoordinator
 from .entity import machine_device_info, supports_brewing
 
 _LOGGER = logging.getLogger(__name__)
+
+# What to tell the user when the machine refuses a brew, keyed by the reason
+# from parse_command_response (or the code when there is no reason).
+BREW_REFUSAL_TEXT: dict[str, str] = {
+    "slider_not_opened": "Open and close the lever (or head) once with a fresh capsule, then try again.",
+    "slider_open": "Close the lever (or head), then try again.",
+    "capsule_container_full": "Empty the capsule container, then try again.",
+    "obstacle_detected": "Something blocks the lever (or head). Check it, then try again.",
+    "descaling_on": "The machine is descaling. Brew again once it has finished.",
+    "last_action_not_finished": "The machine is still busy with the last action. Try again in a moment.",
+    "pump_running": "The machine is still busy with the last action. Try again in a moment.",
+    "motor_running": "The machine is still busy with the last action. Try again in a moment.",
+    "invalid_state": "The machine is not ready to brew. Wake it up or wait until it is ready.",
+    "out_of_range": "The machine rejected the brew settings as out of range.",
+    "invalid": "The machine rejected the brew command as invalid.",
+    "default": "The machine refused the brew command.",
+}
 
 # How long a brew press waits for the machine, once for the wake and once more
 # for heating or a capsule change, both of which need a hand on the machine.
@@ -325,6 +343,21 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
             )
             if rsp:
                 _LOGGER.info("Brew response from %s: %s", self._address, rsp.hex())
+                code, reason = parse_command_response(bytes(rsp))
+                if code in ("conditions_not_fulfilled", "out_of_range", "invalid"):
+                    _LOGGER.warning(
+                        "%s refused the brew command: %s (%s)",
+                        self._address,
+                        code,
+                        reason or "-",
+                    )
+                    await self._notify(
+                        "nespresso_brew_error",
+                        "Nespresso: brew refused",
+                        BREW_REFUSAL_TEXT.get(
+                            reason or code, BREW_REFUSAL_TEXT["default"]
+                        ),
+                    )
             else:
                 # Only a Vertuo Next has ever answered this. A Pop and a
                 # Creatista both take the write and do nothing, and the

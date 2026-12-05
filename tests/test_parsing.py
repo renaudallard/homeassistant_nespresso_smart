@@ -61,6 +61,7 @@ from custom_components.nespresso.ble.parsing import (
     parse_barista_machine_info,
     parse_barista_status,
     parse_caps_counter,
+    parse_command_response,
     parse_error_information,
     parse_expert_lever,
     parse_expert_status,
@@ -772,3 +773,55 @@ class TestExpertStatus:
         assert result["water_tank_empty"] is True
         assert result["capsule_container_full"] is True
         assert "capsule_stock" not in result
+
+
+# ---------------------------------------------------------------------------
+# Command response (CommandResponseBuilder: byte 3 code, byte 4 reason)
+# ---------------------------------------------------------------------------
+
+
+class TestCommandResponse:
+    def test_expert_brew_ack(self) -> None:
+        # Captured from a Nespresso Expert that brewed a lungo.
+        rsp = bytes.fromhex("8305012000000000000000000000000000000000")
+        assert parse_command_response(rsp) == ("ack", None)
+
+    def test_refused_slider_not_opened(self) -> None:
+        assert parse_command_response(bytes((0x83, 0x05, 0x02, 0x24, 18))) == (
+            "conditions_not_fulfilled",
+            "slider_not_opened",
+        )
+
+    def test_refused_capsule_container_full(self) -> None:
+        assert parse_command_response(bytes((0x83, 0x05, 0x02, 0x24, 3)))[1] == (
+            "capsule_container_full"
+        )
+
+    def test_refused_unknown_reason(self) -> None:
+        assert parse_command_response(bytes((0x83, 0x05, 0x02, 0x24, 0x7F))) == (
+            "conditions_not_fulfilled",
+            "unknown",
+        )
+
+    def test_refused_without_reason_byte(self) -> None:
+        assert parse_command_response(bytes((0x83, 0x05, 0x01, 0x24))) == (
+            "conditions_not_fulfilled",
+            "unknown",
+        )
+
+    def test_out_of_range_and_invalid(self) -> None:
+        assert parse_command_response(bytes((0x83, 0x05, 0x01, 0x36))) == (
+            "out_of_range",
+            None,
+        )
+        assert parse_command_response(bytes((0x83, 0x05, 0x01, 0xFF))) == (
+            "invalid",
+            None,
+        )
+
+    def test_unknown_or_short(self) -> None:
+        assert parse_command_response(bytes((0x83, 0x05, 0x01, 0x11))) == (
+            "unknown",
+            None,
+        )
+        assert parse_command_response(bytes((0x83, 0x05))) == ("unknown", None)
