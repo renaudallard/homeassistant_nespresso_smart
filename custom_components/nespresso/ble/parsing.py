@@ -447,16 +447,18 @@ def parse_barista_machine_params(data: bytes) -> dict[str, bool]:
     return {"ble_disabled": _get_bit(data[0], 2)}
 
 
-# Command responses, from CommandResponseBuilder in the Nespresso app 3.36.0
-# (com.nestle.connecteddevices.nespresso.internal.prodigio): byte 3 is the
+# Command responses, from CommandResponseBuilder in the Original line app
+# (com.nespresso.activities 3.43.0,
+# com.nestle.connecteddevices.nespresso.internal.prodigio): byte 3 is the
 # response code and, when the machine refused, byte 4 says why
-# (fromConditionNotFullFilled). Seen on real hardware so far: 0x20 only, from
+# (fromConditionNotFullFilled). The app takes anything else, 0xFF and an
+# unnamed reason included, as success (BrewOperations.completeIfValid), so
+# those come back as "unknown". Seen on real hardware so far: 0x20 only, from
 # an Expert that brewed.
 COMMAND_RESPONSE_CODES: dict[int, str] = {
     0x20: "ack",
     0x24: "conditions_not_fulfilled",
     0x36: "out_of_range",
-    0xFF: "invalid",
 }
 COMMAND_REFUSAL_REASONS: dict[int, str] = {
     1: "invalid_state",
@@ -477,18 +479,18 @@ COMMAND_REFUSAL_REASONS: dict[int, str] = {
 def parse_command_response(data: bytes) -> tuple[str, str | None]:
     """Decode a CHAR_COMMAND_RSP frame into (code, reason).
 
-    code is "ack", "conditions_not_fulfilled", "out_of_range", "invalid" or
-    "unknown"; reason is only set for "conditions_not_fulfilled", and is
-    "unknown" for a reason byte the app does not name.
+    code is "ack", "conditions_not_fulfilled", "out_of_range" or "unknown";
+    reason is set only for "conditions_not_fulfilled".
     """
     if len(data) < 4:
         return "unknown", None
     code = COMMAND_RESPONSE_CODES.get(data[3], "unknown")
     if code != "conditions_not_fulfilled":
         return code, None
-    if len(data) < 5:
-        return code, "unknown"
-    return code, COMMAND_REFUSAL_REASONS.get(data[4], "unknown")
+    reason = COMMAND_REFUSAL_REASONS.get(data[4]) if len(data) > 4 else None
+    if reason is None:
+        return "unknown", None
+    return code, reason
 
 
 def parse_caps_counter(data: bytes) -> int:

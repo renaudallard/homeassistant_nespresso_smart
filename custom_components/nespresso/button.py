@@ -65,7 +65,6 @@ BREW_REFUSAL_TEXT: dict[str, str] = {
     "motor_running": "The machine is still busy with the last action. Try again in a moment.",
     "invalid_state": "The machine is not ready to brew. Wake it up or wait until it is ready.",
     "out_of_range": "The machine rejected the brew settings as out of range.",
-    "invalid": "The machine rejected the brew command as invalid.",
     "default": "The machine refused the brew command.",
 }
 
@@ -344,7 +343,7 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
             if rsp:
                 _LOGGER.info("Brew response from %s: %s", self._address, rsp.hex())
                 code, reason = parse_command_response(bytes(rsp))
-                if code in ("conditions_not_fulfilled", "out_of_range", "invalid"):
+                if code in ("conditions_not_fulfilled", "out_of_range"):
                     _LOGGER.warning(
                         "%s refused the brew command: %s (%s)",
                         self._address,

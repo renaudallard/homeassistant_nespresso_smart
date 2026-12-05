@@ -797,25 +797,33 @@ class TestCommandResponse:
             "capsule_container_full"
         )
 
-    def test_refused_unknown_reason(self) -> None:
+    # The app takes an unnamed reason, a missing one and 0xFF as success
+    # (BrewOperations.completeIfValid accepts DONE and UNDEFINED).
+    def test_unnamed_reason_is_not_a_refusal(self) -> None:
         assert parse_command_response(bytes((0x83, 0x05, 0x02, 0x24, 0x7F))) == (
-            "conditions_not_fulfilled",
             "unknown",
+            None,
+        )
+        assert parse_command_response(bytes((0x83, 0x05, 0x02, 0x24, 0))) == (
+            "unknown",
+            None,
         )
 
-    def test_refused_without_reason_byte(self) -> None:
+    def test_missing_reason_is_not_a_refusal(self) -> None:
         assert parse_command_response(bytes((0x83, 0x05, 0x01, 0x24))) == (
-            "conditions_not_fulfilled",
             "unknown",
+            None,
         )
 
-    def test_out_of_range_and_invalid(self) -> None:
+    def test_out_of_range(self) -> None:
         assert parse_command_response(bytes((0x83, 0x05, 0x01, 0x36))) == (
             "out_of_range",
             None,
         )
+
+    def test_invalid_is_not_a_refusal(self) -> None:
         assert parse_command_response(bytes((0x83, 0x05, 0x01, 0xFF))) == (
-            "invalid",
+            "unknown",
             None,
         )
 
