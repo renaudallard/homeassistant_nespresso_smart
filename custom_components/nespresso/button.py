@@ -157,7 +157,7 @@ class NespressoFotaCheckButton(CoordinatorEntity[NespressoCoordinator], ButtonEn
 
 
 class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonEntity):
-    """Button to start brewing on Vertuo Next.
+    """Button to start brewing on a machine of the Vertuo Next family.
 
     Uses the brew type and temperature from the corresponding select entities.
     Command format: [cmdID=3, subCmdID=5, dataControl=7, 4, 0, 0, 0, 0, temp, brew_type]
@@ -314,14 +314,15 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
         brew_type = VERTUO_BREW_TYPE_VALUES.get(self.coordinator.brew_type, 1)
         temp = VERTUO_TEMPERATURE_VALUES.get(self.coordinator.brew_temperature, 0)
 
-        # Try simple CCommandReq first (works on Vertuo Next).
+        # This is the Nespresso Expert's brew command, and an Expert is the
+        # only machine known to brew with it.
         #
-        # CharacCommandReq.setValue in the APK allocates 19 bytes and so does
-        # the response: three header bytes and a fixed 16-byte data array. This
-        # was 10 bytes, the length of the Nespresso Expert capture it came
-        # from, and
-        # that machine answers a short write anyway. A Creatista does not: it
-        # acknowledges the write, says nothing, and does not brew.
+        # CharacCommandReq.setValue in the Vertuo APK allocates 19 bytes and
+        # so does its response: three header bytes and a fixed 16-byte data
+        # array. An Expert answers with 20. The frame used to be 10 bytes, the
+        # length of the Expert capture it came from, and an Expert brews with
+        # 19 too. A Creatista brews with neither: it acknowledges the write and
+        # stays idle.
         buf = build_command_frame(
             3,  # cmdID: machine command
             5,  # subCmdID: start brew
@@ -358,13 +359,13 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
                         ),
                     )
             else:
-                # Only a Vertuo Next has ever answered this. A Pop and a
-                # Creatista both take the write and do nothing, and the
-                # official app has no BLE brew command for any model, so
+                # Only an Expert has been seen to answer this. One Vertuo
+                # Next, a Pop and a Creatista take the write and do nothing,
+                # and the Vertuo app has no BLE brew command for any model, so
                 # there is nothing else to try.
                 _LOGGER.warning(
                     "%s did not answer the brew command. Brewing over Bluetooth is "
-                    "only known to work on a Vertuo Next.",
+                    "only known to work on a Nespresso Expert.",
                     self._address,
                 )
             await self.coordinator.async_request_refresh()

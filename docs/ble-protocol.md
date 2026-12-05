@@ -815,8 +815,10 @@ That is byte for byte what this integration sends, values included, and it is
 where bulldog's table came from too, which is why bulldog keys brewing to
 `EXPERT`, `PRODIGIO` and `BLUE` rather than to any Vertuo.
 
-So a Vertuo Next brewing over Bluetooth is the anomaly, not the rule: its
-firmware kept a handler from the Original line. A Vertuo Creatista on firmware
+So the command brews on an Expert, which has been seen with a log, and a
+Vertuo brewing with it would be the anomaly: its firmware would have to keep a
+handler from the Original line. One Vertuo Next was reported to brew, without
+a log. Another on firmware 17.3 does not answer it, and a Vertuo Creatista on
 17.3 accepts the write and does nothing, which is what a machine without that
 handler looks like. Expect newer machines to behave the same way.
 
@@ -824,10 +826,10 @@ handler looks like. Expect newer machines to behave the same way.
 Creatista answers on `CHAR_COMMAND_RSP` with 19 as well: three header bytes and
 a fixed 16-byte data array, padded regardless of what `dataControl` says is
 meaningful. This integration sent 10 bytes for a long time, the width of the
-Expert capture above. A Vertuo Next answers a short write; a Creatista
-acknowledges one and does nothing.
+Expert capture above. An Expert also brews with the 19 byte frame and answers
+`83 05 01 20`; a Creatista acknowledges either width and does nothing.
 
-**The app does not brew, over Bluetooth or otherwise.** `VertuoNextMachine`
+**The Vertuo app does not brew, over Bluetooth or otherwise.** `VertuoNextMachine`
 never asks for a recipe, `configure()` is an empty stub, and the cloud has no
 brew either: the seven remote operations the ECAPI exposes are descaling,
 rinsing, emptying, FOTA, water hardness, keep-alive and cup customization. An
