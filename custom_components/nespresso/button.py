@@ -201,16 +201,26 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
     def _state(self) -> str | None:
         return self.coordinator.data.machine_state if self.coordinator.data else None
 
-    async def _notify(self, notification_id: str, title: str, message: str) -> None:
+    def _notification_id(self, kind: str) -> str:
+        """One notification of each kind per machine, so machines keep apart."""
+        return f"{kind}_{self._address}"
+
+    async def _notify(self, kind: str, title: str, message: str) -> None:
         await self.hass.services.async_call(
             "persistent_notification",
             "create",
-            {"notification_id": notification_id, "title": title, "message": message},
+            {
+                "notification_id": self._notification_id(kind),
+                "title": title,
+                "message": message,
+            },
         )
 
-    async def _dismiss(self, notification_id: str) -> None:
+    async def _dismiss(self, kind: str) -> None:
         await self.hass.services.async_call(
-            "persistent_notification", "dismiss", {"notification_id": notification_id}
+            "persistent_notification",
+            "dismiss",
+            {"notification_id": self._notification_id(kind)},
         )
 
     async def _wait_to_leave(self, states: set[str]) -> str | None:

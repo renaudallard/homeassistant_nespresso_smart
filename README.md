@@ -464,7 +464,7 @@ If there is a used capsule in the machine, a notification asks you to replace it
 
 Each wait gives up after five minutes, the one for the wake and the one for heating or a capsule change. A press that gives up says so in a notification and in the log, and lets go of the machine so the Nespresso app can reach it again. Press Brew again once the machine is ready.
 
-Multiple presses of the Brew button are debounced. Only one brew command is sent. A new press clears the notification an earlier one left when it could not brew.
+Multiple presses of the Brew button are debounced. Only one brew command is sent. A new press clears the notification an earlier one left when it could not brew. Each machine has its own notifications, so a press on one leaves another's alone.
 
 A machine that answers the command can refuse it, for example when the head has not been opened since the last brew or the capsule container is full. The reason is then logged and shown in a notification, most of them with what to do. Like the Original line Nespresso app, which brews an Expert, only a settings value out of range or a named reason counts as a refusal. Only the acknowledgement has been seen on a real machine so far.
 
