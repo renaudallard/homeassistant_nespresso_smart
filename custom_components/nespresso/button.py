@@ -191,6 +191,8 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
         self._brew_pending = True
 
         try:
+            # What went wrong last time no longer applies to this press.
+            await self._dismiss("nespresso_brew_error")
             await self._do_brew()
         finally:
             self._brew_pending = False
