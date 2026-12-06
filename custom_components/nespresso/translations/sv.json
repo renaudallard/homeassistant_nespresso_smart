@@ -319,7 +319,7 @@
           "send_tx_level": "Skicka en begäran om sändareffekt (TX) vid konfigurering",
           "descaling_capsules": "Avkalkningsintervall (kapslar)",
           "descaling_days": "Avkalkningsintervall (dagar)",
-          "force_brew_button": "Visa bryggknappen för en modell där bryggning inte har bekräftats fungera"
+          "force_brew_button": "Visa bryggknappen för Vertuo Pop eller Vertuo Creatista"
         },
         "data_description": {
           "force_brew_button": "Vertuo Pop och Vertuo Creatista bekräftar alla bryggkommandon utan att börja brygga, så ingen bryggknapp skapas för dem. Aktivera det här alternativet för att visa knappen och dess två inställningar och prova ändå."

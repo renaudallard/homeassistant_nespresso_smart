@@ -319,7 +319,7 @@
           "send_tx_level": "TX-niveauverzoek verzenden bij het koppelen",
           "descaling_capsules": "Ontkalkingsinterval (capsules)",
           "descaling_days": "Ontkalkingsinterval (dagen)",
-          "force_brew_button": "Zetten aanbieden op een model dat niet zet"
+          "force_brew_button": "Zetten aanbieden op een Vertuo Pop of Vertuo Creatista"
         },
         "data_description": {
           "force_brew_button": "De Vertuo Pop en de Vertuo Creatista bevestigen elk zetcommando en doen niets, dus voor die machines wordt geen knop aangemaakt. Zet dit aan om de knop en de twee bijbehorende instellingen terug te krijgen en het toch te proberen."

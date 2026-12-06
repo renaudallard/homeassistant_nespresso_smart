@@ -319,7 +319,7 @@
           "send_tx_level": "Send forespørselen om TX-nivå under oppsettet",
           "descaling_capsules": "Avkalkingsintervall (kapsler)",
           "descaling_days": "Avkalkingsintervall (dager)",
-          "force_brew_button": "Tilby brygging på en modell som ikke er kjent for å kunne brygge"
+          "force_brew_button": "Tilby brygging på en Vertuo Pop eller Vertuo Creatista"
         },
         "data_description": {
           "force_brew_button": "Vertuo Pop og Vertuo Creatista bekrefter mottak av hver bryggekommando, men forblir inaktive, så det opprettes ingen bryggeknapp for dem. Slå på dette for å få tilbake knappen og de to innstillingene dens og prøve likevel."

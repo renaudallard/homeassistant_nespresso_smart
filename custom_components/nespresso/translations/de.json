@@ -319,7 +319,7 @@
           "send_tx_level": "TX-Level-Anforderung beim Onboarding senden",
           "descaling_capsules": "Entkalkungsintervall (Kapseln)",
           "descaling_days": "Entkalkungsintervall (Tage)",
-          "force_brew_button": "Bezug auf einem Modell anbieten, das keinen ausführt"
+          "force_brew_button": "Bezug auch bei Vertuo Pop oder Vertuo Creatista anbieten"
         },
         "data_description": {
           "force_brew_button": "Vertuo Pop und Vertuo Creatista nehmen jeden Bezugsbefehl an, ohne ihn auszuführen, daher wird für sie keine Taste angelegt. Schalten Sie dies ein, um die Taste und ihre beiden Einstellungen anzuzeigen und es zu testen."

@@ -319,7 +319,7 @@
           "send_tx_level": "Envoyer la demande de niveau d'émission (TX) lors de l'association",
           "descaling_capsules": "Intervalle de détartrage (capsules)",
           "descaling_days": "Intervalle de détartrage (jours)",
-          "force_brew_button": "Proposer la préparation sur un modèle qui n'est pas censé la prendre en charge"
+          "force_brew_button": "Proposer la préparation sur une Vertuo Pop ou une Vertuo Creatista"
         },
         "data_description": {
           "force_brew_button": "La Vertuo Pop et la Vertuo Creatista acceptent toutes les commandes de préparation sans rien faire, le bouton n'est donc pas créé pour elles. Activez cette option pour retrouver le bouton et ses deux réglages et essayer quand même."

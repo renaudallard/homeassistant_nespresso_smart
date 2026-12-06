@@ -319,7 +319,7 @@
           "send_tx_level": "İlk kurulum sırasında TX seviyesi isteğini gönder",
           "descaling_capsules": "Kireç çözme aralığı (kapsül)",
           "descaling_days": "Kireç çözme aralığı (gün)",
-          "force_brew_button": "Demleme yaptığı bilinmeyen bir modelde de demleme seçeneği sun"
+          "force_brew_button": "Vertuo Pop veya Vertuo Creatista'da da demleme seçeneği sun"
         },
         "data_description": {
           "force_brew_button": "Vertuo Pop ve Vertuo Creatista her demleme komutunun alındığını onaylar ancak demleme yapmadan boşta kalır, bu yüzden bu modeller için demleme düğmesi oluşturulmaz. Düğmeyi ve onun iki ayarını geri getirip yine de denemek için bunu açın."

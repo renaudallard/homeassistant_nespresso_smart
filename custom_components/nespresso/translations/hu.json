@@ -319,7 +319,7 @@
           "send_tx_level": "TX-szintkérés küldése párosításkor",
           "descaling_capsules": "Vízkőmentesítési időköz (kapszula)",
           "descaling_days": "Vízkőmentesítési időköz (nap)",
-          "force_brew_button": "Főzés felajánlása olyan modellen is, amelyről nem ismert, hogy tud főzni"
+          "force_brew_button": "Főzés felajánlása Vertuo Pop vagy Vertuo Creatista gépen is"
         },
         "data_description": {
           "force_brew_button": "A Vertuo Pop és a Vertuo Creatista minden főzési parancs fogadását nyugtázza, de tétlen marad, ezért nem jön létre számukra főzésgomb. Kapcsolja be ezt, hogy a gomb és annak két beállítása visszakerüljön, és mégis kipróbálhassa."

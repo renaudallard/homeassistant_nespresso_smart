@@ -319,7 +319,7 @@
           "send_tx_level": "Enviar a solicitação de nível de transmissão (TX) durante o emparelhamento",
           "descaling_capsules": "Intervalo de descalcificação (cápsulas)",
           "descaling_days": "Intervalo de descalcificação (dias)",
-          "force_brew_button": "Oferecer o preparo em um modelo que não se sabe se consegue preparar café"
+          "force_brew_button": "Oferecer o preparo em uma Vertuo Pop ou Vertuo Creatista"
         },
         "data_description": {
           "force_brew_button": "A Vertuo Pop e a Vertuo Creatista confirmam o recebimento de todo comando de preparo e continuam paradas, por isso nenhum botão de preparo é criado para elas. Ative esta opção para ter o botão e suas duas configurações de volta e tentar mesmo assim."

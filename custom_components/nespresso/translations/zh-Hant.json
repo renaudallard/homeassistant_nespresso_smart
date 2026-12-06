@@ -319,7 +319,7 @@
           "send_tx_level": "初始連線設定時傳送 TX 等級請求",
           "descaling_capsules": "除垢間隔（膠囊數）",
           "descaling_days": "除垢間隔（天數）",
-          "force_brew_button": "在未確認可萃取的型號上提供萃取功能"
+          "force_brew_button": "在 Vertuo Pop 或 Vertuo Creatista 上提供萃取功能"
         },
         "data_description": {
           "force_brew_button": "Vertuo Pop 與 Vertuo Creatista 會確認收到每一個萃取指令，但仍保持閒置而不萃取，因此不會為它們建立萃取按鈕。開啟此選項即可重新取得按鈕及其兩項設定，並仍然嘗試看看。"

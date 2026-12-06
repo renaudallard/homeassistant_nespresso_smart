@@ -319,7 +319,7 @@
           "send_tx_level": "Pri párovaní odoslať požiadavku na úroveň TX",
           "descaling_capsules": "Interval odvápnenia (kapsuly)",
           "descaling_days": "Interval odvápnenia (dni)",
-          "force_brew_button": "Ponúknuť prípravu aj na modeli, o ktorom nie je známe, že ju zvláda"
+          "force_brew_button": "Ponúknuť prípravu aj na Vertuo Pop alebo Vertuo Creatista"
         },
         "data_description": {
           "force_brew_button": "Vertuo Pop a Vertuo Creatista potvrdia prijatie každého príkazu na prípravu, ale zostanú nečinné, preto sa pre ne tlačidlo prípravy nevytvára. Zapnite túto možnosť, ak chcete tlačidlo a jeho dve nastavenia vrátiť a aj tak to vyskúšať."
