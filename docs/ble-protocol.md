@@ -822,12 +822,14 @@ a log. Another on firmware 17.3 does not answer it, and a Vertuo Creatista on
 17.3 accepts the write and does nothing, which is what a machine without that
 handler looks like. Expect newer machines to behave the same way.
 
-**Frame width.** `CharacCommandReq.setValue` allocates `0x13` = 19 bytes, and a
-Creatista answers on `CHAR_COMMAND_RSP` with 19 as well: three header bytes and
-a fixed 16-byte data array, padded regardless of what `dataControl` says is
-meaningful. This integration sent 10 bytes for a long time, the width of the
-Expert capture above. An Expert also brews with the 19 byte frame and answers
-`83 05 01 20`; a Creatista acknowledges either width and does nothing.
+**Frame width.** `CharacCommandReq.setValue` allocates `0x13` = 19 bytes: three
+header bytes and a fixed 16-byte data array, padded regardless of what
+`dataControl` says is meaningful. This integration sent 10 bytes for a long time,
+the width of the Expert capture above. An Expert also brews with the 19 byte
+frame and answers `83 05 01 20` in 20 bytes. A Creatista acknowledges either
+width and does nothing. Reading `CHAR_COMMAND_RSP` back after the write gives 19
+zero bytes, which an earlier version of the integration logged as the answer,
+but with a subscription on it the Creatista sent nothing in three tries.
 
 **The Vertuo app does not brew, over Bluetooth or otherwise.** `VertuoNextMachine`
 never asks for a recipe, `configure()` is an empty stub, and the cloud has no
