@@ -52,6 +52,12 @@ from .entity import machine_device_info, supports_brewing
 
 _LOGGER = logging.getLogger(__name__)
 
+# The notifications a brew press can leave, one of each per machine.
+NOTIFY_BREW_ERROR = "nespresso_brew_error"
+NOTIFY_POWER_SAVE = "nespresso_power_save"
+NOTIFY_CAPSULE = "nespresso_capsule"
+NOTIFICATION_KINDS = (NOTIFY_BREW_ERROR, NOTIFY_POWER_SAVE, NOTIFY_CAPSULE)
+
 # What to tell the user when the machine refuses a brew, keyed by the reason
 # from parse_command_response (or the code when there is no reason).
 BREW_REFUSAL_TEXT: dict[str, str] = {
@@ -175,6 +181,7 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
     ) -> None:
         super().__init__(coordinator)
         self._brew_pending = False
+        self._removed = False
         self._address = entry.data["address"]
         self._attr_unique_id = f"{self._address}_vertuo_brew"
         self._attr_device_info = machine_device_info(entry, coordinator)
@@ -192,11 +199,22 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
 
         try:
             # What went wrong last time no longer applies to this press.
-            await self._dismiss("nespresso_brew_error")
+            await self._dismiss(NOTIFY_BREW_ERROR)
             await self._do_brew()
         finally:
             self._brew_pending = False
             await self.coordinator.async_release_kept_connection()
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Take this machine's notifications down on a reload or a removal.
+
+        A press still running can outlive the entity, since the coordinator
+        only closes after the platforms unload, so it must not put one back.
+        """
+        self._removed = True
+        for kind in NOTIFICATION_KINDS:
+            await self._dismiss(kind)
+        await super().async_will_remove_from_hass()
 
     def _state(self) -> str | None:
         return self.coordinator.data.machine_state if self.coordinator.data else None
@@ -213,6 +231,8 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
         return device.name_by_user or device.name or self._address
 
     async def _notify(self, kind: str, title: str, message: str) -> None:
+        if self._removed:
+            return
         await self.hass.services.async_call(
             "persistent_notification",
             "create",
@@ -260,7 +280,7 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
             state,
         )
         await self._notify(
-            "nespresso_brew_error",
+            NOTIFY_BREW_ERROR,
             "Nespresso: cannot brew",
             f"Gave up waiting for the machine after {BREW_WAIT_MINUTES} minutes. "
             f"It is still '{state}'. Press Brew again once it is ready.",
@@ -281,7 +301,7 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
         state = self._state()
         if state in waking:
             await self._notify(
-                "nespresso_power_save",
+                NOTIFY_POWER_SAVE,
                 "Nespresso: machine asleep",
                 "The machine is in power save mode. "
                 "Press the button on the machine to wake it up. "
@@ -293,7 +313,7 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
                 BREW_WAIT_MINUTES,
             )
             state = await self._wait_to_leave(waking)
-            await self._dismiss("nespresso_power_save")
+            await self._dismiss(NOTIFY_POWER_SAVE)
             if self.coordinator.closed:
                 return
             if state in waking:
@@ -301,7 +321,7 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
                 return
         if state == "ready_old_capsule":
             await self._notify(
-                "nespresso_capsule",
+                NOTIFY_CAPSULE,
                 "Nespresso: replace capsule",
                 "Please eject the used capsule and insert a fresh one. "
                 "Brewing will start automatically when the machine is ready.",
@@ -313,7 +333,7 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
                 BREW_WAIT_MINUTES,
             )
             state = await self._wait_to_leave(waiting)
-        await self._dismiss("nespresso_capsule")
+        await self._dismiss(NOTIFY_CAPSULE)
         if self.coordinator.closed:
             return
         if state in waiting:
@@ -323,7 +343,7 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
         if state != "ready":
             _LOGGER.error("Machine is in state '%s', cannot brew (need: ready)", state)
             await self._notify(
-                "nespresso_brew_error",
+                NOTIFY_BREW_ERROR,
                 "Nespresso: cannot brew",
                 f"The machine is in state '{state}' and cannot brew. "
                 "It needs to be in 'ready' state.",
@@ -371,7 +391,7 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
                         reason or "-",
                     )
                     await self._notify(
-                        "nespresso_brew_error",
+                        NOTIFY_BREW_ERROR,
                         "Nespresso: brew refused",
                         BREW_REFUSAL_TEXT.get(
                             reason or code, BREW_REFUSAL_TEXT["default"]
