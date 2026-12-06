@@ -205,13 +205,20 @@ class NespressoVertuoBrewButton(CoordinatorEntity[NespressoCoordinator], ButtonE
         """One notification of each kind per machine, so machines keep apart."""
         return f"{kind}_{self._address}"
 
+    def _machine_name(self) -> str:
+        """The device's name as the user sees it, renamed or not."""
+        device = self.device_entry
+        if device is None:
+            return self._address
+        return device.name_by_user or device.name or self._address
+
     async def _notify(self, kind: str, title: str, message: str) -> None:
         await self.hass.services.async_call(
             "persistent_notification",
             "create",
             {
                 "notification_id": self._notification_id(kind),
-                "title": title,
+                "title": f"{title} ({self._machine_name()})",
                 "message": message,
             },
         )
