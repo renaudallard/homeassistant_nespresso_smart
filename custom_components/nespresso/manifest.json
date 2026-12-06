@@ -15,5 +15,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/renaudallard/homeassistant_nespresso_smart/issues",
   "requirements": [],
-  "version": "2026.12.0"
+  "version": "2026.12.1"
 }
