@@ -30,7 +30,7 @@ can, and MachineTypeKt in the APK v1.2.5 says which code is which.
 """
 
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from unittest.mock import MagicMock
 
 # Stub Home Assistant before any nespresso imports
@@ -44,12 +44,14 @@ from custom_components.nespresso.entity import (
     device_name,
     machine_model,
     platform_code,
+    supports_brewing,
 )
 
 
 @dataclass
 class FakeEntry:
     data: dict[str, str]
+    options: dict[str, bool] = field(default_factory=dict)
 
 
 @dataclass
@@ -143,3 +145,34 @@ class TestTable:
             assert len(code) == 3
             assert code == code.upper()
             assert name.startswith("Vertuo ")
+
+
+def brews(
+    name: str, force: bool = False, is_expert: bool = False, serial: str = ""
+) -> bool:
+    entry = FakeEntry(
+        {"family": "vertuo_next", "name": name, "address": "AA:BB:CC:DD:EE:FF"},
+        {"force_brew_button": force},
+    )
+    coordinator = FakeCoordinator(FakeMachineData(serial or None), is_expert)
+    return supports_brewing(entry, coordinator)
+
+
+class TestSupportsBrewing:
+    def test_no_button_on_a_vertuo_next(self) -> None:
+        """One on firmware 17.3 took both frame widths and stayed idle."""
+        for code in ("CV1", "DV1", "CV3", "DV3"):
+            assert not brews(f"Vertuo_{code}_001122334455")
+
+    def test_no_button_on_a_pop_or_creatista(self) -> None:
+        for code in ("CV2", "DV2", "CV5"):
+            assert not brews(f"Vertuo_{code}_001122334455")
+
+    def test_the_option_brings_it_back(self) -> None:
+        assert brews("Vertuo_CV1_001122334455", force=True)
+
+    def test_an_expert_keeps_it_whatever_its_serial_says(self) -> None:
+        assert brews("Expert_001122334455", is_expert=True, serial="00000CV1x0")
+
+    def test_an_unknown_model_keeps_it(self) -> None:
+        assert brews("Venus_001122334455")

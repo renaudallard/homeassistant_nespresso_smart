@@ -319,10 +319,10 @@
           "send_tx_level": "Send anmodningen om TX-niveau under opsætningen",
           "descaling_capsules": "Afkalkningsinterval (kapsler)",
           "descaling_days": "Afkalkningsinterval (dage)",
-          "force_brew_button": "Tilbyd brygning på en Vertuo Pop eller Vertuo Creatista"
+          "force_brew_button": "Tilbyd brygning på en Vertuo Next, Vertuo Pop eller Vertuo Creatista"
         },
         "data_description": {
-          "force_brew_button": "Vertuo Pop og Vertuo Creatista bekræfter modtagelsen af hver brygningskommando, men forbliver inaktive, så der oprettes ingen brygningsknap til dem. Slå dette til for at få knappen og dens to indstillinger tilbage og prøve alligevel."
+          "force_brew_button": "Vertuo Next, Vertuo Pop og Vertuo Creatista bekræfter modtagelsen af hver brygningskommando, men forbliver inaktive, så der oprettes ingen brygningsknap til dem. Slå dette til for at få knappen og dens to indstillinger tilbage og prøve alligevel."
         }
       }
     }

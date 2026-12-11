@@ -319,10 +319,10 @@
           "send_tx_level": "オンボーディング時に TX レベルの要求を送信する",
           "descaling_capsules": "湯垢洗浄の間隔（カプセル数）",
           "descaling_days": "湯垢洗浄の間隔（日数）",
-          "force_brew_button": "Vertuo Pop または Vertuo Creatista でも抽出を提供する"
+          "force_brew_button": "Vertuo Next、Vertuo Pop または Vertuo Creatista でも抽出を提供する"
         },
         "data_description": {
-          "force_brew_button": "Vertuo Pop と Vertuo Creatista は、すべての抽出コマンドの受信を確認しますが、抽出せずに待機したままになるため、これらのモデルには抽出ボタンが作成されません。これをオンにすると、ボタンとその 2 つの設定が再び表示され、それでも試すことができます。"
+          "force_brew_button": "Vertuo Next、Vertuo Pop、Vertuo Creatista は、すべての抽出コマンドの受信を確認しますが、抽出せずに待機したままになるため、これらのモデルには抽出ボタンが作成されません。これをオンにすると、ボタンとその 2 つの設定が再び表示され、それでも試すことができます。"
         }
       }
     }

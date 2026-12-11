@@ -112,12 +112,14 @@ def device_name(entry: ConfigEntry, coordinator: NespressoCoordinator) -> str:
 def supports_brewing(entry: ConfigEntry, coordinator: NespressoCoordinator) -> bool:
     """Whether to offer brewing on this machine.
 
-    The Pop and the Creatista acknowledge every brew frame we have and stay
-    idle, so a button and its two settings would be furniture. The option
-    overrides that, because "this model does not brew" is a conclusion drawn
-    from a handful of machines and the way to revisit it is to let someone try.
+    The Vertuo Next, the Pop and the Creatista acknowledge every brew frame
+    we have and stay idle, so a button and its two settings would be
+    furniture. The option overrides that, because "this model does not brew"
+    is a conclusion drawn from a handful of machines and the way to revisit it
+    is to let someone try. An Expert brews, whatever its serial happens to
+    contain.
     """
-    if entry.options.get(CONF_FORCE_BREW_BUTTON, False):
+    if coordinator.is_expert or entry.options.get(CONF_FORCE_BREW_BUTTON, False):
         return True
     return platform_code(entry, coordinator) not in NO_BREW_PLATFORM_CODES
 

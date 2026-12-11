@@ -445,9 +445,9 @@ Most Vertuo Next family machines driven over Bluetooth report **WiFi status** `n
 |--------|---------|-------------|-------|-------------|
 | Recipe | Yes | No | No | Select recipe (espresso, lungo, etc.) |
 | Language | Yes | No | No | Set machine display language |
-| Brew type | No | Yes | No | Select brew type (ristretto, espresso, lungo, hot water, americano) |
-| Brew temperature | No | Yes | No | Select brew temperature (low, medium, high) |
-| Brew | No | Yes | No | Start brewing (see brewing flow below) |
+| Brew type | No | Yes | No | Select brew type (ristretto, espresso, lungo, hot water, americano). Only where the Brew button is |
+| Brew temperature | No | Yes | No | Select brew temperature (low, medium, high). Only where the Brew button is |
+| Brew | No | Yes | No | Start brewing (see brewing flow below). Not created on a Vertuo Next, Vertuo Pop or Vertuo Creatista, see [Brewing](#brewing) |
 | Water hardness | No | Yes | No | Set water hardness level (0-4 slider, the levels the Nespresso app offers) |
 | Capsule counter | No | Yes | No | The machine's own capsule count, and writable so it can be corrected. Only created on machines that have the counter, which the Pop and the Creatista do not |
 | Reset descaling counter | No | Yes | Yes | Clear the descaling counter after descaling the machine |
@@ -474,13 +474,13 @@ Multiple presses of the Brew button are debounced. Only one brew command is sent
 
 A machine that answers the command can refuse it, for example when the head has not been opened since the last brew or the capsule container is full. The reason is then logged and shown in a notification, most of them with what to do. Like the Original line Nespresso app, which brews an Expert, only a settings value out of range or a named reason counts as a refusal. Only the acknowledgement has been seen on a real machine so far.
 
-The brew command goes out on an authenticated connection: the one the last poll left open when the button had to wait for the machine, or a fresh one when it did not. It is known to work on an Expert only. One Vertuo Next was reported to brew without a log, while the only Vertuo Next log so far shows no answer and no coffee. A Vertuo Next keeps the button for that report. A Vertuo Pop and a Vertuo Creatista both accept the write and do nothing, and the Vertuo app has no Bluetooth brew command for any model, so there is nothing else to send.
+The brew command goes out on an authenticated connection: the one the last poll left open when the button had to wait for the machine, or a fresh one when it did not. It is known to work on an Expert only. One Vertuo Next was reported to brew without a log, while another, on firmware 17.3, accepted both frame widths and did nothing. A Vertuo Pop and a Vertuo Creatista do the same, and the Vertuo app has no Bluetooth brew command for any model, so there is nothing else to send.
 
-**Note:** BLE brewing is experimental, and the command is not a Vertuo command at all. It is the Nespresso Expert's, an Original line machine from 2017 that shares this GATT profile, captured and published years ago. It brews on an Expert. A Vertuo would only brew if its firmware kept the handler, and that has not been shown on any Vertuo: the Creatista does not.
+**Note:** BLE brewing is experimental, and the command is not a Vertuo command at all. It is the Nespresso Expert's, an Original line machine from 2017 that shares this GATT profile, captured and published years ago. It brews on an Expert. A Vertuo would only brew if its firmware kept the handler, and that has not been shown on any Vertuo: the Creatista and the Vertuo Next do not.
 
-**Vertuo Pop and Vertuo Creatista:** Remote brewing over BLE is not supported by these machines. The Nespresso app itself does not offer a brew button for any Vertuo model, and neither machine responds to a known BLE brew command: both acknowledge the write and stay idle. Only status monitoring and settings like water hardness work over BLE. The brew button and its two settings are therefore not created on a machine whose platform code is `CV2` or `DV2`, which are the Pop, or `CV5`, which is the Creatista.
+**Vertuo Next, Vertuo Pop and Vertuo Creatista:** Remote brewing over BLE is not supported by these machines. The Nespresso app itself does not offer a brew button for any Vertuo model, and none of these machines responds to a known BLE brew command: each acknowledges the write and stays idle. Only status monitoring and settings like water hardness work over BLE. The brew button and its two settings are therefore not created on a machine whose platform code is `CV1`, `DV1`, `CV3` or `DV3`, which are the Vertuo Next, `CV2` or `DV2`, which are the Pop, or `CV5`, which is the Creatista. An Expert always gets them.
 
-That verdict rests on a handful of machines, so it is not final. **Offer brewing on a Vertuo Pop or Vertuo Creatista** in the options brings the button and both selects back, for anyone who wants to try theirs. `nespresso.send_command` tests the same thing without the option and says more about the result.
+That verdict rests on a handful of machines, so it is not final. **Offer brewing on a Vertuo Next, Vertuo Pop or Vertuo Creatista** in the options brings the button and both selects back, for anyone who wants to try theirs. `nespresso.send_command` tests the same thing without the option and says more about the result.
 
 ### Events and Triggers
 
@@ -525,7 +525,7 @@ After adding the machine, go to **Settings > Devices & services > Nespresso Smar
 
 - **Descaling interval (capsules)** (1-10000, default 300): how many brews before descaling is due. Vertuo Next and Vertuo Up.
 - **Descaling interval (days)** (1-3650, default 90): how many days before descaling is due. Vertuo Next and Vertuo Up.
-- **Offer brewing on a Vertuo Pop or Vertuo Creatista** (off by default): brings back the brew button and its two selects on those machines, which are believed not to brew over Bluetooth. Turning it off again removes them. See [Brewing](#brewing).
+- **Offer brewing on a Vertuo Next, Vertuo Pop or Vertuo Creatista** (off by default): brings back the brew button and its two selects on those machines, which are believed not to brew over Bluetooth. Turning it off again removes them. See [Brewing](#brewing).
 
 Nespresso quotes 300 capsules or 3 months for the Vertuo range, whichever comes first. Both limits are configurable because hard water needs more frequent descaling. Brews are counted from machine state transitions, so they are only counted while Home Assistant is running.
 
@@ -575,7 +575,7 @@ registered to a Nespresso account through their app as well. See
 
 ## Limitations
 
-- **Vertuo brewing**: Experimental, and inherited rather than discovered. The command is the Nespresso Expert's, and an Expert is the only machine seen brewing with it. A Vertuo Next was reported to brew without a log, and another did not answer it. The Vertuo Pop and the Vertuo Creatista do not brew (the Nespresso app itself offers no brew button for any Vertuo model), so no brew button is created for either. Custom recipes with exact ml volumes are not yet supported.
+- **Vertuo brewing**: Experimental, and inherited rather than discovered. The command is the Nespresso Expert's, and an Expert is the only machine seen brewing with it. One Vertuo Next was reported to brew without a log, and another did not answer it at either frame width. The Vertuo Pop and the Vertuo Creatista do not brew either (the Nespresso app itself offers no brew button for any Vertuo model), so no brew button is created on any of the three. Custom recipes with exact ml volumes are not yet supported.
 - **Maintenance commands**: Descaling, rinsing and emptying are started through Nespresso's cloud, which reaches the machine over its own WiFi, not over Bluetooth. Cleaning and steam wand cleaning send nothing to the machine, the app only shows instructions. None of them can be offered here.
 - **VMini WiFi**: WiFi current settings characteristic has no handler in the decompiled SDK. Byte layout unknown.
 - **Auto power off**: Not offered. Earlier versions showed the first two bytes of the user settings characteristic as a delay in minutes, but the app never reads them, writes 0xFFFF there when it sets the water hardness, and has no auto power off setting. A Vertuo Next and a Creatista both read 255 there, and the Vertuo Next did not power off after that long, so the value's meaning is unknown. The old entity is removed from the registry on the next setup.

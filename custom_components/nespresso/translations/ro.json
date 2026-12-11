@@ -319,10 +319,10 @@
           "send_tx_level": "Trimite cererea de nivel de transmisie (TX) la asociere",
           "descaling_capsules": "Interval de decalcifiere (capsule)",
           "descaling_days": "Interval de decalcifiere (zile)",
-          "force_brew_button": "Oferă prepararea pe Vertuo Pop sau Vertuo Creatista"
+          "force_brew_button": "Oferă prepararea pe Vertuo Next, Vertuo Pop sau Vertuo Creatista"
         },
         "data_description": {
-          "force_brew_button": "Vertuo Pop și Vertuo Creatista confirmă primirea fiecărei comenzi de preparare și rămân inactive, așa că nu se creează niciun buton de preparare pentru ele. Activează această opțiune pentru a recupera butonul și cele două setări ale sale și a încerca oricum."
+          "force_brew_button": "Vertuo Next, Vertuo Pop și Vertuo Creatista confirmă primirea fiecărei comenzi de preparare și rămân inactive, așa că nu se creează niciun buton de preparare pentru ele. Activează această opțiune pentru a recupera butonul și cele două setări ale sale și a încerca oricum."
         }
       }
     }

@@ -818,16 +818,17 @@ where bulldog's table came from too, which is why bulldog keys brewing to
 So the command brews on an Expert, which has been seen with a log, and a
 Vertuo brewing with it would be the anomaly: its firmware would have to keep a
 handler from the Original line. One Vertuo Next was reported to brew, without
-a log. Another on firmware 17.3 does not answer it, and a Vertuo Creatista on
-17.3 accepts the write and does nothing, which is what a machine without that
-handler looks like. Expect newer machines to behave the same way.
+a log. Another on firmware 17.3 and a Vertuo Creatista on 17.3 accept the
+write and do nothing, which is what a machine without that handler looks like.
+Expect newer machines to behave the same way, which is why neither model gets
+a brew button unless the option asks for it.
 
 **Frame width.** `CharacCommandReq.setValue` allocates `0x13` = 19 bytes: three
 header bytes and a fixed 16-byte data array, padded regardless of what
 `dataControl` says is meaningful. This integration sent 10 bytes for a long time,
 the width of the Expert capture above. An Expert also brews with the 19 byte
-frame and answers `83 05 01 20` in 20 bytes. A Creatista acknowledges either
-width and does nothing. Reading `CHAR_COMMAND_RSP` back after the write gives 19
+frame and answers `83 05 01 20` in 20 bytes. A Creatista and a Vertuo Next
+acknowledge either width and do nothing. Reading `CHAR_COMMAND_RSP` back after the write gives 19
 zero bytes, which an earlier version of the integration logged as the answer,
 but with a subscription on it the Creatista sent nothing in three tries.
 

@@ -453,9 +453,18 @@ MILK_PLATFORM_CODES: Final[tuple[str, ...]] = ("CV5", "DV5")
 # Vertuo platform codes with no BLE brew support. The Nespresso app itself
 # offers no brew button for these models and the machine ignores every known
 # brew command, so exposing a button that silently does nothing is worse than
-# not exposing one. CV2 and DV2 are the Vertuo Pop, CV5 the Vertuo Creatista,
-# which took every frame we have and stayed idle through all of them.
-NO_BREW_PLATFORM_CODES: Final[tuple[str, ...]] = ("CV2", "DV2", "CV5")
+# not exposing one. CV1, DV1, CV3 and DV3 are the Vertuo Next, CV2 and DV2 the
+# Vertuo Pop, CV5 the Vertuo Creatista. The Creatista and a Vertuo Next took
+# the command at both frame widths and stayed idle.
+NO_BREW_PLATFORM_CODES: Final[tuple[str, ...]] = (
+    "CV1",
+    "DV1",
+    "CV3",
+    "DV3",
+    "CV2",
+    "DV2",
+    "CV5",
+)
 
 # Characteristics holding the auth token, redacted out of the GATT dump. A
 # diagnostics download is meant to be pasted into an issue, and this is the one
