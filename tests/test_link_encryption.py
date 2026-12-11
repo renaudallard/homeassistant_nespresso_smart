@@ -73,11 +73,7 @@ def _clean_state():
 
 class TestPrepareLink:
     def test_unknown_machine_is_left_alone(self) -> None:
-        """Nothing is known about it yet, so do not go pairing on spec.
-
-        This is what keeps the proactive path off a local adapter, where
-        client.pair() waits on an agent nobody registers.
-        """
+        """Nothing is known about it yet, so do not go pairing on spec."""
         client = FakeClient()
         asyncio.run(protocol._prepare_link(client))
         assert client.pair_calls == 0
@@ -105,6 +101,37 @@ class TestPrepareLink:
         asyncio.run(protocol._prepare_link(second))
         assert first.pair_calls == 1
         assert second.pair_calls == 1
+
+
+class TestLocalAdapter:
+    """A machine flagged through a proxy can be reached by the host's adapter.
+
+    Home Assistant picks the path per connection, so with both a proxy and a
+    local adapter the flag set by one meets a connection through the other.
+    BlueZ raises security there by itself, and asking it to pair failed with
+    org.bluez.Error.AuthenticationFailed.
+    """
+
+    @staticmethod
+    def _client(backend_id: str) -> FakeClient:
+        client = FakeClient()
+        client.backend_id = backend_id  # type: ignore[attr-defined]
+        protocol._NEEDS_ENCRYPTION.add(client.address)
+        return client
+
+    def test_no_pairing_request_through_bluez(self) -> None:
+        client = self._client("bluez_dbus")
+        assert asyncio.run(protocol._prepare_link(client)) is True
+        assert client.pair_calls == 0
+
+    def test_the_link_is_not_called_plain_through_bluez(self) -> None:
+        """Otherwise a failed auth stops the poll with a pairing error."""
+        assert protocol.link_is_plain(self._client("bluez_dbus")) is False
+
+    def test_a_proxy_still_pairs(self) -> None:
+        client = self._client("partial")
+        assert asyncio.run(protocol._prepare_link(client)) is True
+        assert client.pair_calls == 1
 
 
 class TestRememberedAcrossRestarts:

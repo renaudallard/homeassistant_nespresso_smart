@@ -1100,7 +1100,10 @@ both, since the proxy runs a full exchange when there is no key and starts
 encryption from the stored one when there is. Through an ESPHome Bluetooth proxy that is what
 encrypts the link, and the bond ends up in the proxy's flash. Through a local
 adapter BlueZ has already raised the security itself before the integration
-sees anything, so the request never happens there.
+sees anything, so the request never happens there. A machine that has asked
+once gets the request before the first read of every later connection, again
+only through a proxy: Home Assistant picks the transport per connection, and
+one through a local adapter is left to BlueZ.
 
 ### Write Operation Flow
 

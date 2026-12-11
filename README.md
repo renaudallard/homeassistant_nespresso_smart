@@ -357,6 +357,12 @@ machine has neither a display nor a keypad, so it rejects the pairing with
 on start. If so, `agent NoInputNoOutput` only answers `Agent is already
 registered`.
 
+**With a proxy as well.** Home Assistant picks the host adapter or the proxy
+anew for each connection, so a machine can be reached both ways. The
+integration asks to pair only through the proxy and leaves the host adapter's
+link to BlueZ, so that path needs the pairing above too, unless the host
+adapter is disabled under Settings > Devices & services > Bluetooth.
+
 **The bond is yours to manage.** The integration never removes one, on a local
 adapter or a proxy. A pairing on the host is one you set up by hand and may
 share with other tools, and a proxy erases its own. A stale bond left over from

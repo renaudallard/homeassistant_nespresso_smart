@@ -377,6 +377,20 @@ def needs_encryption(address: str) -> bool:
     return address in _NEEDS_ENCRYPTION
 
 
+def _local(client: BleakClient) -> bool:
+    """True when the connection goes through a Bluetooth adapter on the host.
+
+    Encrypting the link is ours to ask for only through a proxy. With both a
+    proxy and a local adapter, Home Assistant can take the next connection
+    through the adapter, where BlueZ raises security by itself, and a pairing
+    request from here failed with org.bluez.Error.AuthenticationFailed in a
+    reporter's log. bleak names its BlueZ backend "bluez_dbus". Through a proxy
+    Home Assistant's client wrapper takes the name of the class the proxy
+    registers, which bleak-esphome makes "partial".
+    """
+    return getattr(client, "backend_id", None) == "bluez_dbus"
+
+
 def remember_encryption(address: str) -> None:
     """Restore what needs_encryption said before a restart."""
     _NEEDS_ENCRYPTION.add(address)
@@ -385,16 +399,16 @@ def remember_encryption(address: str) -> None:
 async def _prepare_link(client: BleakClient) -> bool:
     """Encrypt the link before the first read, on a machine known to want it.
 
-    Only ever fires for an address that has answered ATT 5 or 15, in this run
-    or one before it, which keeps it away from a local adapter: BlueZ raises
-    security by itself and never surfaces those codes, so nothing here can
-    start waiting on a pairing agent that nobody registers.
+    Only for an address that has answered ATT 5 or 15 through a proxy, in this
+    run or one before it, and only on a connection through a proxy.
 
     Returns True when protected characteristics are worth attempting. False
     means this machine has already refused a plain read at least once and the
     link is still not encrypted, so they are not.
     """
     if client.address not in _NEEDS_ENCRYPTION or client in _ELEVATED:
+        return True
+    if _local(client):
         return True
     _LOGGER.debug("Encrypting the link to %s up front", client.address)
     return await _pair(client)
@@ -530,10 +544,14 @@ def link_is_plain(client: BleakClient) -> bool:
     """True when this machine wants an encrypted link and this one is not.
 
     The answer is only ever yes for a machine that has already refused a plain
-    operation, so a local adapter never lands here: BlueZ raises security by
-    itself and the codes that populate _NEEDS_ENCRYPTION never surface.
+    operation through a proxy, and never on a local adapter, where BlueZ
+    raises security by itself.
     """
-    return client.address in _NEEDS_ENCRYPTION and client not in _ENCRYPTED
+    return (
+        client.address in _NEEDS_ENCRYPTION
+        and client not in _ENCRYPTED
+        and not _local(client)
+    )
 
 
 async def _gatt_op(client: BleakClient, op: Callable[[], Awaitable[_T]]) -> _T:
