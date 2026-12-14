@@ -86,6 +86,7 @@ from .const import (
     COUNTER_STORAGE_VERSION,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    VERTUO_CHAR_ERROR_INFO,
     VERTUO_CHAR_MACHINE_PARAMS,
     VERTUO_CHAR_STATUS,
     VMINI_CHAR_SHADOW_DATA,
@@ -148,6 +149,9 @@ _ASLEEP_STUB = NespressoMachineData(
     hardware_version=None,
     serial_number=None,
 )
+
+# The field each slot of the Vertuo error information feeds, by its index.
+_ERROR_SLOT_FIELDS: dict[int, str] = {0: "error_code", 1: "error_list_code"}
 
 _STATUS_FIELDS: dict[MachineFamily, tuple[str, ...]] = {
     MachineFamily.BARISTA: _COMMON_STATUS_FIELDS + _BARISTA_STATUS_FIELDS,
@@ -249,6 +253,8 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
         self._status_polled = False
         # Whether the Expert notified its lever during the poll in progress.
         self._lever_notified = False
+        # The error fields notified since the poll in progress read them.
+        self._errors_notified: set[str] = set()
         self.descaling_capsules = 0
         self.descaling_days = 0
         self._counter_store = counter_store(hass, address)
@@ -358,17 +364,48 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
         self._lever_notified = True
         self._async_publish(current, replace(current, brewing_unit_closed=closed))
 
+    def _on_error_notification(self, _sender: object, data: bytearray) -> None:
+        """Handle a notification of the Vertuo error information."""
+        _LOGGER.debug("BLE error notification received: %s", data.hex())
+        self.hass.loop.call_soon_threadsafe(self._handle_error_update, bytes(data))
+
+    def _handle_error_update(self, data: bytes) -> None:
+        """Apply a notified error to the field of the slot it is for."""
+        current = self.data
+        if current is None:
+            return
+        try:
+            err = parse_error_information(data)
+        except ValueError as exc:
+            _LOGGER.debug("Failed to parse error %s: %s", data.hex(), exc)
+            return
+        field = _ERROR_SLOT_FIELDS.get(err["error_selection_index"])
+        if field is None:
+            return
+        self._errors_notified.add(field)
+        change: dict[str, Any] = {field: err["error_code"]}
+        self._async_publish(current, replace(current, **change))
+
+    def _on_polled_error(self, index: int) -> None:
+        """Note the poll read an error slot, newer than any notified before."""
+        field = _ERROR_SLOT_FIELDS.get(index)
+        if field is not None:
+            self._errors_notified.discard(field)
+
     def _notify_handlers(self) -> dict[str, Callable[[object, bytearray], None]]:
         """The characteristics a persistent link listens on, and their handlers.
 
         The Expert's lever is not in its status but in its params, and the app
-        listens on both.
+        listens on both. The app also listens on the Vertuo error information,
+        and an error shorter than the poll interval is only seen that way.
         """
         handlers: dict[str, Callable[[object, bytearray], None]] = {}
         if self._status_uuid:
             handlers[self._status_uuid] = self._on_status_notification
         if self.is_expert:
             handlers[VERTUO_CHAR_MACHINE_PARAMS] = self._on_params_notification
+        if self.family == MachineFamily.VERTUO_NEXT:
+            handlers[VERTUO_CHAR_ERROR_INFO] = self._on_error_notification
         return handlers
 
     def _note_pairing_key_state(self, status: dict[str, object]) -> None:
@@ -1269,6 +1306,12 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
                 result = replace(
                     result, **{key: getattr(self.data, key) for key in keys}
                 )
+            if self._errors_notified and self.data is not None:
+                # Notified after the poll read it, so newer.
+                result = replace(
+                    result,
+                    **{key: getattr(self.data, key) for key in self._errors_notified},
+                )
             self._async_note_update(self.data, result)
             _LOGGER.debug(
                 "Parsed %s: state=%s error=%s fw=%s hw=%s serial=%s",
@@ -1302,7 +1345,7 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
         _LOGGER.debug("Reading over the open link to %s", self.address)
         try:
             return await get_protocol(self.family).async_read_all(
-                client, self._on_polled_status
+                client, self._on_polled_status, self._on_polled_error
             )
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Read over the open link failed, reconnecting: %s", err)
@@ -1448,7 +1491,9 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
                 )
 
             protocol = get_protocol(self.family)
-            raw = await protocol.async_read_all(client, self._on_polled_status)
+            raw = await protocol.async_read_all(
+                client, self._on_polled_status, self._on_polled_error
+            )
 
             # Keep connection alive for persistent mode or pending brew
             if self.persistent and self._status_uuid and not self._closed:
@@ -1456,11 +1501,19 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
                 for uuid, on_notify in self._notify_handlers().items():
                     if uuid != self._status_uuid and uuid not in notifiable:
                         # No capture shows the Expert's flags yet. Without
-                        # notify its lever follows the poll, which beats
-                        # losing the persistent link over it.
+                        # notify its lever, like the errors, follows the
+                        # poll, which beats losing the persistent link over it.
                         _LOGGER.debug("%s cannot notify on %s", self.address, uuid)
                         continue
-                    await client.start_notify(uuid, on_notify)
+                    try:
+                        await client.start_notify(uuid, on_notify)
+                    except Exception as err:
+                        if uuid == self._status_uuid or not client.is_connected:
+                            raise
+                        # A refused subscription is not worth the link either.
+                        _LOGGER.debug(
+                            "%s refused notify on %s: %s", self.address, uuid, err
+                        )
             # After the last await: the entry can unload during any of them,
             # and nothing would ever close a link kept from then on.
             if self._closed:

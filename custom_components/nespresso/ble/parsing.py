@@ -521,14 +521,17 @@ def parse_error_information(data: bytes) -> dict[str, int]:
     Source: com.sdataway.vertuonext.sdk.characteristics.CharacErrorInformation
       byte 0: errorSelectionIndex (unsigned)
       bytes 1-2: errorCode (2-byte unsigned LSB)
+
+    The index says which slot the value is for, and it is not always the slot
+    just selected: a Vertuo Creatista sometimes answered with index 0 right after
+    acknowledging the write that selected slot 1.
     """
     if len(data) < 3:
         raise ValueError(f"Error information requires >= 3 bytes, got {len(data)}")
 
-    error_code = _get_2bytes_unsigned_lsb(data, 1)
-
     return {
-        "error_code": error_code,
+        "error_selection_index": data[0],
+        "error_code": _get_2bytes_unsigned_lsb(data, 1),
     }
 
 

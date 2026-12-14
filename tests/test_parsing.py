@@ -518,6 +518,11 @@ class TestErrorInformation:
         result = parse_error_information(data)
         assert result["error_code"] == 1301
 
+    def test_selection_index(self) -> None:
+        # Slot 1, the error log, holding 219
+        result = parse_error_information(b"\x01\xdb\x00" + bytes(16))
+        assert result == {"error_selection_index": 1, "error_code": 219}
+
     def test_too_short_raises(self) -> None:
         with pytest.raises(ValueError, match="3 bytes"):
             parse_error_information(b"\x00\x00")

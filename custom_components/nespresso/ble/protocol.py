@@ -1194,12 +1194,17 @@ class AbstractNespressoProtocol(ABC):
 
     @abstractmethod
     async def async_read_all(
-        self, client: BleakClient, on_status: Callable[[bytes], object]
+        self,
+        client: BleakClient,
+        on_status: Callable[[bytes], object],
+        on_error_read: Callable[[int], object] = lambda _: None,
     ) -> RawMachineData:
         """Read all relevant characteristics in a single session.
 
         on_status gets the status as soon as it is read. The reads after it
         take a while, and a notification arriving meanwhile is newer.
+        on_error_read gets the index of each error slot once it is read, on
+        the family that has them, for the same reason.
         """
 
 
@@ -1207,7 +1212,10 @@ class BaristaProtocol(AbstractNespressoProtocol):
     """BLE protocol for Barista (Original Line) machines."""
 
     async def async_read_all(
-        self, client: BleakClient, on_status: Callable[[bytes], object]
+        self,
+        client: BleakClient,
+        on_status: Callable[[bytes], object],
+        on_error_read: Callable[[int], object] = lambda _: None,
     ) -> RawMachineData:
         status = await _read_char(client, BARISTA_CHAR_STATUS, "status")
         on_status(bytes(status))
@@ -1237,7 +1245,10 @@ class VertuoNextProtocol(AbstractNespressoProtocol):
     """BLE protocol for Vertuo Next (Venus Line) machines."""
 
     async def async_read_all(
-        self, client: BleakClient, on_status: Callable[[bytes], object]
+        self,
+        client: BleakClient,
+        on_status: Callable[[bytes], object],
+        on_error_read: Callable[[int], object] = lambda _: None,
     ) -> RawMachineData:
         status = await _read_char(client, VERTUO_CHAR_STATUS, "status")
         on_status(bytes(status))
@@ -1255,6 +1266,7 @@ class VertuoNextProtocol(AbstractNespressoProtocol):
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Error selection write not available")
         error_info = await _read_char(client, VERTUO_CHAR_ERROR_INFO, "error_info")
+        on_error_read(0)
 
         # Also read error at index 1 (error present in list), which feeds the
         # error list code sensor
@@ -1262,6 +1274,7 @@ class VertuoNextProtocol(AbstractNespressoProtocol):
         try:
             await _write(client, VERTUO_CHAR_ERROR_SELECTION, bytes([1]))
             error_list_entry = await _read(client, VERTUO_CHAR_ERROR_INFO)
+            on_error_read(1)
             _LOGGER.debug("Error list entry raw: %s", error_list_entry.hex())
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Error list entry not available")
@@ -1300,7 +1313,10 @@ class VMiniProtocol(AbstractNespressoProtocol):
     """BLE protocol for VMini (Vertuo Up) machines."""
 
     async def async_read_all(
-        self, client: BleakClient, on_status: Callable[[bytes], object]
+        self,
+        client: BleakClient,
+        on_status: Callable[[bytes], object],
+        on_error_read: Callable[[int], object] = lambda _: None,
     ) -> RawMachineData:
         # Only the shadow data is mandatory. This characteristic list comes
         # from the APK's VMini SDK, never from hardware, and the first

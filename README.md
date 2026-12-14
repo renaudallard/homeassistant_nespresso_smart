@@ -507,7 +507,7 @@ Machine family is detected automatically from the advertised BLE service UUID du
 
 When Home Assistant stops seeing the machine's advertisements, which takes a few minutes after it is switched off or goes out of range, the entities become unavailable and the log gets one info line, `... is no longer seen over Bluetooth`. Polls are not logged as errors while it stays away, and Home Assistant logs `Fetching Nespresso ... data recovered` at info once it is back. A Vertuo Up is the exception: it stops advertising when it sleeps, so it shows `asleep` with its entities available instead, see [Limitations](#limitations). With a persistent connection the machine's advertisements stop reaching Home Assistant while the link is up, so it drops the machine from its cache after a few minutes even though nothing is wrong. Polls read over the open link instead of reconnecting, so the entities stay available, and once the machine drops the link it is handled as above. If it goes quiet while a command is running, the next poll that cannot find it does the same. Connection, pairing and read failures on a machine that is still seen are logged as errors as before.
 
-On the Vertuo Next family the advertisement itself carries the machine status bytes, so state and alarm flags follow the machine within about a second instead of waiting for the next poll. Values that only a connection can read, such as error codes and the capsule counter, still come from the poll. An Expert's advertisement is read for its pairing state only, as the app does, since nothing yet shows it carries the rest in the status layout.
+On the Vertuo Next family the advertisement itself carries the machine status bytes, so state and alarm flags follow the machine within about a second instead of waiting for the next poll. Values that only a connection can read, such as error codes and the capsule counter, still come from the poll. A persistent connection also listens on the error codes, as the app does, so an error shorter than the poll interval shows as well if the machine notifies it. No capture shows a machine doing so yet. An Expert's advertisement is read for its pairing state only, as the app does, since nothing yet shows it carries the rest in the status layout.
 
 Authentication is application-level only (CMID write with response), matching the official Nespresso Android app, which does not call `createBond` either. That is separate from link-layer encryption: some characteristics only answer over an encrypted link, and Android negotiates that transparently while neither BlueZ nor a Bluetooth proxy does it unprompted. See [Link encryption](#link-encryption). The auth key is generated once and persisted in the config entry so the same key is reused across restarts. If the machine was previously paired with the Nespresso app, the integration needs the pairing key from your Nespresso account or a factory reset of the machine, see [Machine already paired with the Nespresso app](#machine-already-paired-with-the-nespresso-app).
 
@@ -520,7 +520,7 @@ Detailed protocol documentation from the APK decompilation is available under [d
 After adding the machine, go to **Settings > Devices & services > Nespresso Smart > Configure** to set:
 
 - **Poll interval** (10-600 seconds, default 60): how often to read machine status
-- **Persistent connection** (off by default): keeps the BLE connection open for real-time GATT notifications, and polls, commands and settings changes go over it instead of connecting again. Gives instant status updates but blocks the Nespresso mobile app.
+- **Persistent connection** (off by default): keeps the BLE connection open for real-time GATT notifications of the status, and on the Vertuo Next family of the error codes, and polls, commands and settings changes go over it instead of connecting again. Gives instant status updates but blocks the Nespresso mobile app.
 - **Send the TX level request when onboarding** (on by default): the official app asks the machine to drop its transmit power just before handing over the auth token, and the integration does the same. Leave it on unless you are diagnosing a dropped connection. See [Onboarding drops the connection](#onboarding-drops-the-connection-gatt-error-133).
 
 - **Descaling interval (capsules)** (1-10000, default 300): how many brews before descaling is due. Vertuo Next and Vertuo Up.
@@ -852,7 +852,9 @@ for one and stops. Every line is there to tell one kind of nothing from another.
 - `listening` and `notifications` cover the answer arriving somewhere else.
   The action subscribes to every characteristic that can notify, so an empty
   `notifications` means the machine said nothing anywhere, not merely nothing
-  where it was expected
+  where it was expected. On a persistent connection it leaves the ones the
+  connection already listens on to it: the status, the error codes on the
+  Vertuo Next family and an Expert's brewing unit are not in the record
 - `status_before`, `status_after` and `status_changed` cover the machine acting
   without saying so. A machine that starts brewing changes its status byte
   whether or not it ever answers
@@ -911,8 +913,11 @@ so if the cap was hit. The record is also in the diagnostics download as
 A watch runs for 5 to 1800 seconds, which is long enough for a descaling cycle
 in one go. It holds the machine for that whole time, so the poll cannot get a
 turn until it ends. The status notifications still reach the sensors, which
-covers the machine state, the milk unit and the rest of the status flags, but
-anything else the poll reads keeps the value it had when the watch started.
+covers the machine state, the milk unit and the rest of the status flags, and
+so do the error codes if the machine notifies them, but anything else the poll
+reads keeps the value it had when the watch started. On a persistent connection
+the characteristics the connection already listens on are left to it, as with
+commands, so their notifications are not in the record, but their reads are.
 
 ### Collecting diagnostics for an issue
 
