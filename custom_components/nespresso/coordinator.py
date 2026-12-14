@@ -255,6 +255,9 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
         self._lever_notified = False
         # The error fields notified since the poll in progress read them.
         self._errors_notified: set[str] = set()
+        # What the persistent link subscribed to, which leaves out anything
+        # the machine refused.
+        self._held_subscriptions: set[str] = set()
         self.descaling_capsules = 0
         self.descaling_days = 0
         self._counter_store = counter_store(hass, address)
@@ -715,11 +718,11 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
                 # come back.
                 targets = [rsp_uuid] if not probe else self._notifiable_chars(client)
                 # A persistent connection already listens on the status
-                # characteristic, and on an Expert on its params. Subscribing
+                # characteristic, the errors and an Expert's params. Subscribing
                 # again would take the handler over and unsubscribing
                 # afterwards would leave the poll deaf.
                 if not own_client and self.persistent:
-                    held = self._notify_handlers()
+                    held = self._held_subscriptions
                     targets = [uuid for uuid in targets if uuid not in held]
                 for uuid in targets:
                     char = client.services.get_characteristic(uuid)
@@ -876,7 +879,11 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
                 for uuid in self._notifiable_chars(client):
                     # The poll owns these subscriptions in persistent mode. Taking
                     # one over and handing it back would leave the poll deaf.
-                    if not own_client and self.persistent and uuid in held:
+                    if (
+                        not own_client
+                        and self.persistent
+                        and uuid in self._held_subscriptions
+                    ):
                         continue
                     try:
                         await client.start_notify(uuid, handler(uuid))
@@ -1504,6 +1511,7 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
             )
 
             # Keep connection alive for persistent mode or pending brew
+            subscribed: set[str] = set()
             if self.persistent and self._status_uuid and not self._closed:
                 notifiable = self._notifiable_chars(client)
                 for uuid, on_notify in self._notify_handlers().items():
@@ -1515,6 +1523,7 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
                         continue
                     try:
                         await client.start_notify(uuid, on_notify)
+                        subscribed.add(uuid)
                     except Exception as err:
                         if uuid == self._status_uuid or not client.is_connected:
                             raise
@@ -1528,6 +1537,7 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
                 await _close(client)
             elif self.persistent and self._status_uuid:
                 self._client = client
+                self._held_subscriptions = subscribed
             elif self._keep_connection:
                 self._client = client
                 _LOGGER.debug("Keeping connection for pending brew")
