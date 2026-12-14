@@ -1260,18 +1260,10 @@ class VertuoNextProtocol(AbstractNespressoProtocol):
         )
         params = await _read_char(client, VERTUO_CHAR_MACHINE_PARAMS, "machine_params")
         settings = await _read_char(client, VERTUO_CHAR_USER_SETTINGS, "user_settings")
-        # Select current active error (index 0) then read error info
-        try:
-            await _write(client, VERTUO_CHAR_ERROR_SELECTION, bytes([0]))
-            _LOGGER.debug("Error selection set to index 0 (current active)")
-        except Exception:  # noqa: BLE001
-            _LOGGER.debug("Error selection write not available")
-        error_info = await _read_char(client, VERTUO_CHAR_ERROR_INFO, "error_info")
-        if error_info:
-            on_error_read(error_info[0])
-
-        # Also read error at index 1 (error present in list), which feeds the
-        # error list code sensor
+        # The error log (index 1), which feeds the error log code sensor,
+        # then the current active error (index 0). This order leaves the
+        # current error selected between polls, in case the machine only
+        # notifies the slot selected.
         error_list_entry = None
         try:
             await _write(client, VERTUO_CHAR_ERROR_SELECTION, bytes([1]))
@@ -1281,6 +1273,15 @@ class VertuoNextProtocol(AbstractNespressoProtocol):
             _LOGGER.debug("Error list entry not available")
         if error_list_entry:
             on_error_read(error_list_entry[0])
+
+        try:
+            await _write(client, VERTUO_CHAR_ERROR_SELECTION, bytes([0]))
+            _LOGGER.debug("Error selection set to index 0 (current active)")
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Error selection write not available")
+        error_info = await _read_char(client, VERTUO_CHAR_ERROR_INFO, "error_info")
+        if error_info:
+            on_error_read(error_info[0])
 
         # Not on every model. WiFi only matters on a machine that might reach
         # Nespresso's cloud, and models without WiFi lack it.

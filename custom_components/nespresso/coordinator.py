@@ -1631,9 +1631,10 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
                 wifi_ssid = wifi.get("wifi_ssid")
 
         # Each read goes to the slot it says it is for, which is not always
-        # the one selected. A slot no read was for stays None.
+        # the one selected. A slot no read was for stays None. In the order
+        # the poll reads them, so the newer of two for one slot wins.
         errors: dict[str, int] = {}
-        for data in (raw.error_info_bytes, raw.error_list_bytes):
+        for data in (raw.error_list_bytes, raw.error_info_bytes):
             if data and len(data) >= 3:
                 err = parse_error_information(data)
                 field = _ERROR_SLOT_FIELDS.get(err["error_selection_index"])
