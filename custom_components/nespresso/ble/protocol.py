@@ -1203,8 +1203,9 @@ class AbstractNespressoProtocol(ABC):
 
         on_status gets the status as soon as it is read. The reads after it
         take a while, and a notification arriving meanwhile is newer.
-        on_error_read gets the index of each error slot once it is read, on
-        the family that has them, for the same reason.
+        on_error_read gets the slot index each error read answered with, on
+        the family that has them, for the same reason. That is not always the
+        slot selected, see parse_error_information.
         """
 
 
@@ -1266,7 +1267,8 @@ class VertuoNextProtocol(AbstractNespressoProtocol):
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Error selection write not available")
         error_info = await _read_char(client, VERTUO_CHAR_ERROR_INFO, "error_info")
-        on_error_read(0)
+        if error_info:
+            on_error_read(error_info[0])
 
         # Also read error at index 1 (error present in list), which feeds the
         # error list code sensor
@@ -1274,10 +1276,11 @@ class VertuoNextProtocol(AbstractNespressoProtocol):
         try:
             await _write(client, VERTUO_CHAR_ERROR_SELECTION, bytes([1]))
             error_list_entry = await _read(client, VERTUO_CHAR_ERROR_INFO)
-            on_error_read(1)
             _LOGGER.debug("Error list entry raw: %s", error_list_entry.hex())
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Error list entry not available")
+        if error_list_entry:
+            on_error_read(error_list_entry[0])
 
         # Not on every model. WiFi only matters on a machine that might reach
         # Nespresso's cloud, and models without WiFi lack it.

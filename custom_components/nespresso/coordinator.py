@@ -387,7 +387,10 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
         self._async_publish(current, replace(current, **change))
 
     def _on_polled_error(self, index: int) -> None:
-        """Note the poll read an error slot, newer than any notified before."""
+        """Note the poll read an error slot, newer than any notified before.
+
+        index is the slot the read answered with, not the one selected.
+        """
         field = _ERROR_SLOT_FIELDS.get(index)
         if field is not None:
             self._errors_notified.discard(field)
@@ -1306,11 +1309,16 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
                 result = replace(
                     result, **{key: getattr(self.data, key) for key in keys}
                 )
-            if self._errors_notified and self.data is not None:
-                # Notified after the poll read it, so newer.
+            if self.family == MachineFamily.VERTUO_NEXT and self.data is not None:
+                # Notified after the poll read it, so newer, or not read at
+                # all, and then the last value known is kept.
+                keep = self._errors_notified | {
+                    key
+                    for key in _ERROR_SLOT_FIELDS.values()
+                    if getattr(result, key) is None
+                }
                 result = replace(
-                    result,
-                    **{key: getattr(self.data, key) for key in self._errors_notified},
+                    result, **{key: getattr(self.data, key) for key in keep}
                 )
             self._async_note_update(self.data, result)
             _LOGGER.debug(
@@ -1612,10 +1620,15 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
                 wifi_status = wifi.get("wifi_status")
                 wifi_ssid = wifi.get("wifi_ssid")
 
-        error_code = None
-        if raw.error_info_bytes and len(raw.error_info_bytes) >= 3:
-            err = parse_error_information(raw.error_info_bytes)
-            error_code = err.get("error_code")
+        # Each read goes to the slot it says it is for, which is not always
+        # the one selected. A slot no read was for stays None.
+        errors: dict[str, int] = {}
+        for data in (raw.error_info_bytes, raw.error_list_bytes):
+            if data and len(data) >= 3:
+                err = parse_error_information(data)
+                field = _ERROR_SLOT_FIELDS.get(err["error_selection_index"])
+                if field is not None:
+                    errors[field] = err["error_code"]
 
         caps_counter = None
         caps_counter_off = False
@@ -1652,14 +1665,10 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
             water_hardness=water_hardness,
             wifi_status=wifi_status,
             wifi_ssid=wifi_ssid,
-            error_code=error_code,
+            error_code=errors.get("error_code"),
             caps_counter=caps_counter,
             caps_counter_off=caps_counter_off,
-            error_list_code=parse_error_information(raw.error_list_bytes).get(
-                "error_code"
-            )
-            if raw.error_list_bytes and len(raw.error_list_bytes) >= 3
-            else None,
+            error_list_code=errors.get("error_list_code"),
             iot_market_name=decode_ble_string(raw.iot_market_bytes)
             if raw.iot_market_bytes
             else None,
