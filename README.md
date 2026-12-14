@@ -520,7 +520,7 @@ Detailed protocol documentation from the APK decompilation is available under [d
 After adding the machine, go to **Settings > Devices & services > Nespresso Smart > Configure** to set:
 
 - **Poll interval** (10-600 seconds, default 60): how often to read machine status
-- **Persistent connection** (off by default): keeps the BLE connection open for real-time GATT notifications of the status, and on the Vertuo Next family of the error codes, and polls, commands and settings changes go over it instead of connecting again. Gives instant status updates but blocks the Nespresso mobile app.
+- **Persistent connection** (off by default): keeps the BLE connection open for real-time GATT notifications of the status, and on the Vertuo Next family of the error codes and an Expert's brewing unit, and polls, commands and settings changes go over it instead of connecting again. Gives instant status updates but blocks the Nespresso mobile app.
 - **Send the TX level request when onboarding** (on by default): the official app asks the machine to drop its transmit power just before handing over the auth token, and the integration does the same. Leave it on unless you are diagnosing a dropped connection. See [Onboarding drops the connection](#onboarding-drops-the-connection-gatt-error-133).
 
 - **Descaling interval (capsules)** (1-10000, default 300): how many brews before descaling is due. Vertuo Next and Vertuo Up.
@@ -853,8 +853,9 @@ for one and stops. Every line is there to tell one kind of nothing from another.
   The action subscribes to every characteristic that can notify, so an empty
   `notifications` means the machine said nothing anywhere, not merely nothing
   where it was expected. On a persistent connection it leaves the ones the
-  connection already listens on to it: the status, the error codes on the
-  Vertuo Next family and an Expert's brewing unit are not in the record
+  connection already listens on to it, which are then not in the record: the
+  status, the error codes on the Vertuo Next family and an Expert's brewing
+  unit, unless the machine refused that subscription
 - `status_before`, `status_after` and `status_changed` cover the machine acting
   without saying so. A machine that starts brewing changes its status byte
   whether or not it ever answers
