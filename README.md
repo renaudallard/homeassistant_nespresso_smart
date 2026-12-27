@@ -150,7 +150,7 @@ delete the entry before the reset, not after, or it writes its token first and
 the new entry's is refused until another reset. The machine holds one token, so
 the Nespresso app loses it from then on.
 
-- **Vertuo Next / Vertuo Pop**: Close the head, press the button 3 times within 2 seconds. The light blinks orange to confirm.
+- **Vertuo Next / Vertuo Pop**: Open and close the head, leave the lever in the unlocked position, then press the button 5 times within 3 seconds. On a Vertuo Next the light blinks orange, then turns steady white. With the lever locked, 3 presses within 2 seconds start a rinse instead.
 - **Barista**: Consult the Nespresso support page for your model's reset procedure.
 
 After reset, clear the stale Bluetooth bond on the HA host and restart HA:
