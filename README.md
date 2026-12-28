@@ -725,6 +725,51 @@ after the first poll. That memory is saved with the brew counters, so a reload
 or a Home Assistant restart does not bring the warning back. Removing the
 machine from Home Assistant deletes it along with the counters.
 
+### Every read fails with GATT error 128
+
+The link encrypts, then every read is refused, whatever the auth token:
+
+```
+BLE read failed: Bluetooth GATT Error handle=23 error=128 description=Application error
+```
+
+One Vertuo Next (firmware 6.51) does this once the connection uses a large MTU,
+the largest packet the two sides agree on. It accepts any size it is offered,
+works up to 300 bytes and answers 128 to every request at 400 and above. An
+ESPHome proxy asks for 517 each time it connects, while the Nespresso app asks
+a Vertuo Next for 150. Not every machine does this: a Vertuo Creatista works at
+500.
+
+The integration cannot choose the MTU, so limit it on the proxy. Put this line in
+a file named `mtu_cap.h` next to the proxy's YAML:
+
+```cpp
+#include "esp_gatt_common_api.h"
+```
+
+and add this to the YAML:
+
+```yaml
+esphome:
+  includes:
+    - mtu_cap.h
+  on_boot:
+    priority: -100
+    then:
+      - delay: 20s
+      - lambda: |-
+          esp_err_t err = esp_ble_gatt_set_local_mtu(247);
+          ESP_LOGW("mtu_cap", "esp_ble_gatt_set_local_mtu(247) -> %d", (int) err);
+```
+
+The delay is needed because the Bluetooth stack sets the limit back to 517 when
+it starts. The proxy logs `-> 0` when the limit is accepted. It applies to every
+device the proxy connects to, not only the machine. This was tested on an Olimex
+ESP32-POE-ISO with ESPHome 2026.12.2.
+
+If it still fails, 128 is also the number the proxy's own Bluetooth stack uses
+for running out of resources, so restart the proxy and try again.
+
 ### "Could not encrypt the link"
 
 The proxy was asked to pair and could not. The machine goes on refusing every
