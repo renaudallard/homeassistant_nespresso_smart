@@ -762,7 +762,8 @@ esphome:
 The delay is needed because the call is refused until the Bluetooth stack is
 running, and the proxy then logs `-> 259`. It logs `-> 0` when the limit is
 accepted. The limit applies to every device the proxy connects to, not only the
-machine. This was tested on an Olimex ESP32-POE-ISO with ESPHome 2026.12.2.
+machine. The limit was tested on an Olimex ESP32-POE-ISO with ESPHome 2026.12.2,
+with the same include in a header file.
 
 If it still fails, 128 is also the number the proxy's own Bluetooth stack uses
 for running out of resources, so restart the proxy and try again.
