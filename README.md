@@ -778,7 +778,9 @@ ExchangeMTU = 247
 ```
 
 Nobody has tried this with such a machine yet. The file is read-only on Home
-Assistant OS, so use a proxy with the limit above there.
+Assistant OS. Use a proxy with the limit above there, and disable the host adapter
+under Settings > Devices & services > Bluetooth, or Home Assistant may still
+connect through it.
 
 ### "Could not encrypt the link"
 
