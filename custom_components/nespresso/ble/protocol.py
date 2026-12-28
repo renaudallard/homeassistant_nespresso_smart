@@ -381,8 +381,9 @@ def _is_read_not_permitted(err: BaseException) -> bool:
 def read_error_hint(err: BaseException) -> str:
     """Return what to add to the message of a failed read, often nothing.
 
-    Goes by the error alone. client.mtu_size reads 23 on a local adapter, and
-    through a proxy it can still give the old value after the limit was lowered.
+    Only a proxy error can match, since _att_error sees no code on a local
+    adapter. client.mtu_size is left out of it because it can still give the old
+    value after the proxy's limit was lowered.
     """
     if _att_error(err) != ATT_APPLICATION_ERROR:
         return ""
