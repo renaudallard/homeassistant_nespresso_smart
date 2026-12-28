@@ -769,8 +769,8 @@ with the same include in a header file.
 If it still fails, 128 is also the number the proxy's own Bluetooth stack uses
 for running out of resources, so restart the proxy and try again.
 
-A local adapter may run into the same limit, since BlueZ asks for 517 too. It does
-so before it looks up the services, so the error can look different there and the
+A local adapter may have the same problem, since BlueZ asks for 517 too. It does so
+before it looks up the services, so the error can look different there and the
 integration adds no pointer. To limit it, set this in `/etc/bluetooth/main.conf`
 on the host and restart its `bluetooth` service:
 
