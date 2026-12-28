@@ -744,19 +744,12 @@ a Vertuo Next for 150. Not every machine does this: a Vertuo Creatista works at
 500.
 
 The integration cannot choose the MTU, so limit it on every ESP32 proxy that can
-reach the machine. Put this line in a file named `mtu_cap.h` next to the proxy's
-YAML:
-
-```cpp
-#include "esp_gatt_common_api.h"
-```
-
-and merge this into the `esphome:` block the YAML already has:
+reach the machine. Merge this into the `esphome:` block its YAML already has:
 
 ```yaml
 esphome:
   includes:
-    - mtu_cap.h
+    - <esp_gatt_common_api.h>
   on_boot:
     priority: -100
     then:
