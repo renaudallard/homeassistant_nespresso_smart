@@ -750,7 +750,7 @@ a file named `mtu_cap.h` next to the proxy's YAML:
 #include "esp_gatt_common_api.h"
 ```
 
-and add this to the YAML:
+and merge this into the `esphome:` block the YAML already has:
 
 ```yaml
 esphome:
