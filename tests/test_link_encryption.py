@@ -32,7 +32,9 @@ import asyncio
 
 import pytest
 
+from custom_components.nespresso import coordinator
 from custom_components.nespresso.ble import protocol
+from custom_components.nespresso.const import MachineFamily
 
 
 def test_pair_budget_outlasts_the_transport() -> None:
@@ -172,29 +174,79 @@ class TestElevateRecordsTheAddress:
         assert client.pair_calls == 0
 
 
+def _proxy_error(code: int) -> Exception:
+    """What bleak-esphome raises: the code is on the cause, not on top."""
+    cause = Exception("refused")
+    cause.error = type("Inner", (), {"error": code})()
+    err = protocol.BleakError(f"error={code}")
+    err.__cause__ = cause
+    return err
+
+
 class TestReadErrorHint:
     """Error 128 is all a machine with the MTU fault gives away."""
 
-    def _wrapped(self, code: int) -> Exception:
-        """What bleak-esphome raises: the code is on the cause, not on top."""
-        cause = Exception("refused")
-        cause.error = type("Inner", (), {"error": code})()
-        err = protocol.BleakError(f"error={code}")
-        err.__cause__ = cause
-        return err
-
     def test_128_points_at_the_readme(self) -> None:
-        hint = protocol.read_error_hint(self._wrapped(128))
+        hint = protocol.read_error_hint(_proxy_error(128))
         assert "MTU" in hint
         assert "GATT error 128 in the README" in hint
 
     @pytest.mark.parametrize("code", [2, 5, 15, 133])
     def test_other_codes_add_nothing(self, code: int) -> None:
-        assert protocol.read_error_hint(self._wrapped(code)) == ""
+        assert protocol.read_error_hint(_proxy_error(code)) == ""
 
     def test_an_error_without_a_code_adds_nothing(self) -> None:
         assert protocol.read_error_hint(TimeoutError()) == ""
         assert protocol.read_error_hint(protocol.BleakError("error=128")) == ""
+
+
+class RefusingClient(FakeClient):
+    """A machine that connects and then refuses every request."""
+
+    mtu_size = 517
+    services = ()
+
+    def __init__(self, code: int) -> None:
+        super().__init__()
+        self.code = code
+        self.closed = False
+
+    async def read_gatt_char(self, _char: str) -> bytearray:
+        raise _proxy_error(self.code)
+
+    async def write_gatt_char(self, _char: str, _data: bytes, response: bool) -> None:
+        raise _proxy_error(self.code)
+
+    async def disconnect(self) -> None:
+        self.closed = True
+
+
+class TestPollMessage:
+    """What a refused poll tells the user, through the coordinator itself."""
+
+    def _poll(self, monkeypatch: pytest.MonkeyPatch, code: int) -> str:
+        clients = []
+
+        async def connect(*_args: object, **_kwargs: object) -> RefusingClient:
+            clients.append(RefusingClient(code))
+            return clients[-1]
+
+        monkeypatch.setattr(coordinator, "establish_connection", connect)
+        poller = coordinator.NespressoCoordinator(
+            None, "AA:BB:CC:DD:EE:FF", MachineFamily.VERTUO_NEXT
+        )
+        with pytest.raises(coordinator.UpdateFailed) as failed:
+            asyncio.run(poller._async_update_data())
+        assert clients
+        assert all(client.closed for client in clients)
+        return str(failed.value)
+
+    def test_128_carries_the_hint(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        hint = protocol.read_error_hint(_proxy_error(128))
+        assert self._poll(monkeypatch, 128) == f"BLE read failed: error=128{hint}"
+
+    def test_another_code_stands_alone(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        assert self._poll(monkeypatch, 133) == "BLE read failed: error=133"
 
 
 class FailingClient(FakeClient):

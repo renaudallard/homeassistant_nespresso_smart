@@ -26,7 +26,8 @@
 Registered here rather than per test module so every test sees the same fakes
 whatever order pytest collects in. `bleak` gets a real exception class rather
 than a MagicMock, because the protocol catches BleakError and a mock cannot be
-caught.
+caught. The coordinator's base class and UpdateFailed are real for the same
+reason: a class built on a mock is a mock itself, and none of its code runs.
 """
 
 import sys
@@ -64,3 +65,19 @@ if "bleak" not in sys.modules:
     _bleak.BleakError = type("BleakError", (Exception,), {})
     _bleak.BleakClient = type("BleakClient", (), {})
     sys.modules["bleak"] = _bleak
+
+
+class _DataUpdateCoordinator:
+    """Only what the integration's own coordinator needs to be built."""
+
+    def __class_getitem__(cls, _item: object) -> type:
+        return cls
+
+    def __init__(self, hass, logger, *, name, update_interval) -> None:
+        self.hass = hass
+        self.data = None
+
+
+_update_coordinator = sys.modules["homeassistant.helpers.update_coordinator"]
+_update_coordinator.DataUpdateCoordinator = _DataUpdateCoordinator
+_update_coordinator.UpdateFailed = type("UpdateFailed", (Exception,), {})
