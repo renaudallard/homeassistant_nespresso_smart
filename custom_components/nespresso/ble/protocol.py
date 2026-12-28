@@ -203,6 +203,12 @@ ATT_NEEDS_ENCRYPTION = frozenset({5, 15})
 # stores. The code is the same whether the token is wrong or absent.
 ATT_READ_NOT_PERMITTED = 2
 
+# What one Vertuo Next answers to every request once the connection uses a large
+# MTU, which it accepts all the same. A proxy asks for 517 and nothing on this
+# side can lower that. The ESP32 uses the same number when it is out of
+# resources, so this is a hint and never a diagnosis.
+ATT_APPLICATION_ERROR = 128
+
 # How long to wait for a machine to accept a token, and how often to ask.
 #
 # The machine does not answer the CMID write with its verdict. It settles some
@@ -370,6 +376,17 @@ def _is_read_not_permitted(err: BaseException) -> bool:
     if isinstance(code, int):
         return code == ATT_READ_NOT_PERMITTED
     return getattr(err, "dbus_error_details", None) == "Read not permitted"
+
+
+def read_error_hint(err: BaseException) -> str:
+    """Return what to add to the message of a failed read, often nothing.
+
+    Goes by the error alone. client.mtu_size reads 23 on a local adapter, and
+    through a proxy it can still give the old value after the limit was lowered.
+    """
+    if _att_error(err) != ATT_APPLICATION_ERROR:
+        return ""
+    return ". The MTU the proxy asks for may be too large for this machine, see GATT error 128 in the README"
 
 
 def needs_encryption(address: str) -> bool:

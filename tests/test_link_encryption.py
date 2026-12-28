@@ -172,6 +172,31 @@ class TestElevateRecordsTheAddress:
         assert client.pair_calls == 0
 
 
+class TestReadErrorHint:
+    """Error 128 is all a machine with the MTU fault gives away."""
+
+    def _wrapped(self, code: int) -> Exception:
+        """What bleak-esphome raises: the code is on the cause, not on top."""
+        cause = Exception("refused")
+        cause.error = type("Inner", (), {"error": code})()
+        err = protocol.BleakError(f"error={code}")
+        err.__cause__ = cause
+        return err
+
+    def test_128_points_at_the_readme(self) -> None:
+        hint = protocol.read_error_hint(self._wrapped(128))
+        assert "MTU" in hint
+        assert "GATT error 128 in the README" in hint
+
+    @pytest.mark.parametrize("code", [2, 5, 15, 133])
+    def test_other_codes_add_nothing(self, code: int) -> None:
+        assert protocol.read_error_hint(self._wrapped(code)) == ""
+
+    def test_an_error_without_a_code_adds_nothing(self) -> None:
+        assert protocol.read_error_hint(TimeoutError()) == ""
+        assert protocol.read_error_hint(protocol.BleakError("error=128")) == ""
+
+
 class FailingClient(FakeClient):
     """A machine that will not pair, however often it is asked."""
 

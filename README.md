@@ -733,6 +733,8 @@ The link encrypts, then every read is refused, whatever the auth token:
 BLE read failed: Bluetooth GATT Error handle=23 error=128 description=Application error
 ```
 
+The integration ends that message with a pointer to this section.
+
 One Vertuo Next (firmware 6.51) does this once the connection uses a large MTU,
 the largest packet the two sides agree on. It accepts any size it is offered,
 works up to 300 bytes and answers 128 to every request at 400 and above. An

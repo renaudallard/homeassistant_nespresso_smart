@@ -75,6 +75,7 @@ from .ble.protocol import (
     get_protocol,
     link_is_plain,
     needs_encryption,
+    read_error_hint,
     remember_encryption,
 )
 from .ble.recipe import parse_recipe_info
@@ -1550,7 +1551,7 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
             raise
         except (BleakError, TimeoutError) as err:
             await _close(client)
-            raise UpdateFailed(f"BLE read failed: {err}") from err
+            raise UpdateFailed(f"BLE read failed: {err}{read_error_hint(err)}") from err
         except Exception as err:
             await _close(client)
             raise UpdateFailed(f"Unexpected BLE error: {err}") from err
