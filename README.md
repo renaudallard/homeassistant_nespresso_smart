@@ -727,7 +727,8 @@ machine from Home Assistant deletes it along with the counters.
 
 ### Every read fails with GATT error 128
 
-The link encrypts, then every read is refused, whatever the auth token:
+Every read is refused, whatever the auth token and whether or not the link is
+encrypted:
 
 ```
 BLE read failed: Bluetooth GATT Error handle=23 error=128 description=Application error
