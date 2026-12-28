@@ -767,6 +767,19 @@ machine. This was tested on an Olimex ESP32-POE-ISO with ESPHome 2026.12.2.
 If it still fails, 128 is also the number the proxy's own Bluetooth stack uses
 for running out of resources, so restart the proxy and try again.
 
+A local adapter may run into the same limit, since BlueZ asks for 517 too. It does
+so before it looks up the services, so the error can look different there and the
+integration adds no pointer. To limit it, set this in `/etc/bluetooth/main.conf`
+on the host and restart its `bluetooth` service:
+
+```ini
+[GATT]
+ExchangeMTU = 247
+```
+
+Nobody has tried this with such a machine yet. The file is read-only on Home
+Assistant OS, so use a proxy with the limit above there.
+
 ### "Could not encrypt the link"
 
 The proxy was asked to pair and could not. The machine goes on refusing every
