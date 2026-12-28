@@ -739,12 +739,13 @@ The integration ends that message with a pointer to this section.
 One Vertuo Next (firmware 6.51) does this once the connection uses a large MTU,
 the largest packet the two sides agree on. It accepts any size it is offered,
 works up to 300 bytes and answers 128 to every request at 400 and above. An
-ESPHome proxy asks for 517 each time it connects, while the Nespresso app asks
+ESP32 proxy asks for 517 each time it connects, while the Nespresso app asks
 a Vertuo Next for 150. Not every machine does this: a Vertuo Creatista works at
 500.
 
-The integration cannot choose the MTU, so limit it on the proxy. Put this line in
-a file named `mtu_cap.h` next to the proxy's YAML:
+The integration cannot choose the MTU, so limit it on every ESP32 proxy that can
+reach the machine. Put this line in a file named `mtu_cap.h` next to the proxy's
+YAML:
 
 ```cpp
 #include "esp_gatt_common_api.h"
