@@ -744,7 +744,8 @@ a Vertuo Next for 150. Not every machine does this: a Vertuo Creatista works at
 500.
 
 The integration cannot choose the MTU, so limit it on every ESP32 proxy that can
-reach the machine. Merge this into the `esphome:` block its YAML already has:
+reach the machine. Merge this into the `esphome:` block its YAML already has. The
+include needs ESPHome 2025.2.0 or newer:
 
 ```yaml
 esphome:
