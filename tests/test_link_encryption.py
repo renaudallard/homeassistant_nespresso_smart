@@ -29,6 +29,7 @@ from the ESPHome integration on every poll, which is what these cover.
 """
 
 import asyncio
+import logging
 
 import pytest
 
@@ -203,13 +204,18 @@ class TestReadErrorHint:
 class RefusingClient(FakeClient):
     """A machine that connects and then refuses every request."""
 
-    mtu_size = 517
     services = ()
 
     def __init__(self, code: int) -> None:
         super().__init__()
         self.code = code
         self.closed = False
+        self.mtu_reads = 0
+
+    @property
+    def mtu_size(self) -> int:
+        self.mtu_reads += 1
+        return 517
 
     async def read_gatt_char(self, _char: str) -> bytearray:
         raise _proxy_error(self.code)
@@ -247,6 +253,58 @@ class TestPollMessage:
 
     def test_another_code_stands_alone(self, monkeypatch: pytest.MonkeyPatch) -> None:
         assert self._poll(monkeypatch, 133) == "BLE read failed: error=133"
+
+
+class TestMtuRead:
+    """Bleak warns on a local adapter when the MTU is read."""
+
+    def _reads(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        level: int,
+        aborts: int,
+    ) -> int:
+        client = RefusingClient(133)
+        failures = [protocol.BleakError("connection abort")] * aborts
+
+        async def connect(*_args: object, **_kwargs: object) -> RefusingClient:
+            if failures:
+                raise failures.pop()
+            return client
+
+        async def no_wait(_seconds: float) -> None:
+            return None
+
+        monkeypatch.setattr(coordinator, "establish_connection", connect)
+        monkeypatch.setattr(coordinator.asyncio, "sleep", no_wait)
+        caplog.set_level(level, logger=coordinator._LOGGER.name)
+        poller = coordinator.NespressoCoordinator(
+            None, "AA:BB:CC:DD:EE:FF", MachineFamily.VERTUO_NEXT
+        )
+        with pytest.raises(coordinator.UpdateFailed, match="error=133"):
+            asyncio.run(poller._async_update_data())
+        assert not failures
+        return client.mtu_reads
+
+    @pytest.mark.parametrize("aborts", [0, 1])
+    def test_not_read_without_debug(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        aborts: int,
+    ) -> None:
+        assert self._reads(monkeypatch, caplog, logging.INFO, aborts) == 0
+
+    @pytest.mark.parametrize("aborts", [0, 1])
+    def test_in_the_debug_log(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        aborts: int,
+    ) -> None:
+        assert self._reads(monkeypatch, caplog, logging.DEBUG, aborts) >= 1
+        assert "Connected to AA:BB:CC:DD:EE:FF, MTU=517" in caplog.text
 
 
 class FailingClient(FakeClient):

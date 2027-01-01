@@ -1432,13 +1432,12 @@ class NespressoCoordinator(DataUpdateCoordinator[NespressoMachineData]):
             except (BleakError, TimeoutError) as err2:
                 _LOGGER.debug("Retry after connection abort failed: %s", err2)
                 raise UpdateFailed(f"BLE connection failed: {err2}") from err2
-            _LOGGER.debug(
-                "Connected after abort retry to %s, MTU=%s",
-                self.address,
-                client.mtu_size,
-            )
+            _LOGGER.debug("Connected after abort retry to %s", self.address)
 
-        _LOGGER.debug("Connected to %s, MTU=%s", self.address, client.mtu_size)
+        # On a local adapter bleak warns in the log when the MTU is read, so
+        # only read it when the line is going to be shown.
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("Connected to %s, MTU=%s", self.address, client.mtu_size)
         if self._closed:
             await _close(client)
             raise _Unloaded
